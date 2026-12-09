@@ -1,0 +1,83 @@
+UML diagram readability edits
+=============================
+
+Scope: glossary/UML_diagrams/ (generator, role data, the 17 .drawio sources and 17 SVG exports).
+No README was changed. No template code or tests were changed.
+
+How the check was done
+----------------------
+Every SVG in glossary/UML_diagrams/svg/ was rendered to PNG with headless Chrome and inspected
+by eye, before and after the fix. A script also checks the .drawio geometry: no two top-level
+boxes overlap in any diagram (result: 0 overlapping pairs).
+
+Problems found (before)
+-----------------------
+Template diagrams (t00-t15), from the shared layout in build_uml_diagrams.py:
+  1. The columns had only 30 px between them. The edge labels "«generate / load»", "DataFrames"
+     and "results checked" sat on top of the text in data.py, methods.py and checks.py.
+  2. The dashed «calls» and «loads» routing lines ran through the "package ..." tab label.
+     Long package names also spilled out of the fixed-width tab.
+  3. t14: the "«wired from run.py»" label sat on top of the Config box.
+  4. The spec-lane «adds» line and its label crossed the outputs/ box text (t14, and the same
+     route in t04, t07, t09, t12).
+  5. The «extends» labels could land exactly on the package frame's bottom border (t00, t03).
+  6. In every row, the Consolas underscores were clipped by the next row's fill.
+     metric_table_sql read as "metric table sql".
+  7. The UML did not show the alternative methods added in commit 5400f59, and the new
+     sample_run/ folder was drawn as a "spec / reference files" folder.
+
+Toolkit overview (00_toolkit_overview):
+  8. The hand-off arrows ran straight through other template boxes. Their labels ("prep.py
+     copied", "RAF for risk-adjusted PMPM", "who to enrol", "quality gate", "experiment
+     readout", ...) were printed on top of box text.
+
+What changed
+------------
+glossary/UML_diagrams/build_uml_diagrams.py
+  - The gaps between columns grew from 30 to 110 px (COL; new RIGHT constant). The package
+    frame and legend positions now follow COL instead of hard-coded x values.
+  - The package tab width is computed from its label. All boxes start 10 px lower, and the two
+    routing tracks now run between the tab and the boxes (y0+21 and y0+31).
+  - Text lines are 16 px instead of 14 (new LINE_H) so underscores are no longer clipped.
+  - The "new module" lane arrow is unlabelled and runs in the 20 px margin left of the boxes.
+  - The spec-lane arrow is unlabelled. It goes up below the package frame, then along the right
+    of the spec column, never across a box.
+  - «extends» labels are pinned 28 px above their lane, in the empty gap below the frame. This
+    uses the new label_near_source argument to Diagram.edge.
+  - sample_run/ is no longer listed as a spec folder. It is shown as an «artifact» box next to
+    outputs/ ("committed copy of one run: RUN_LOG.txt, test results, final_tables/").
+  - Overview rewritten:
+      - Arrows run only in the gutters between groups and in the channels between rows, and are
+        drawn as solid grey lines (no dashes).
+      - Each arrow carries a numbered badge (1-12). The labels moved to a "Hand-offs" key in the
+        empty space under t00.
+      - The extension-point row is spread across the full width.
+
+glossary/UML_diagrams/extensions.py (ROLES: colouring of standard [S] / alternative [A])
+  - t04: rate_summary_pooled [A]
+  - t06: match_exact [A]
+  - t07: scenario_grid_mc [A]
+  - t09: simple_randomize [A]
+  - t11: cox_stratified [S], landmark_cox [A]
+  - t13: crude_rates [S], expected_by_strata [A], funnel_flags_overdispersed [A]
+  - t14: guardrail_probability_of_harm [A]
+  - t15: funnel_km [A]
+  (The roles follow each template README's "Method choices" table.)
+
+Regenerated outputs
+  - glossary/UML_diagrams/*.drawio (17) and glossary/UML_diagrams/svg/*.svg (17), via
+      python glossary/UML_diagrams/build_uml_diagrams.py
+    The SVG export needs draw.io desktop.
+
+Known cosmetic leftovers (no overlap)
+-------------------------------------
+- Some rows reserve a second line they don't need (the width estimate is conservative), which
+  leaves a little blank space, e.g. t07 data.py. A tighter estimate would risk clipping text.
+- In the overview a few lines still cross each other at right angles (e.g. 6/7 with 9). No
+  line runs through a box, and no label sits on a line or a box.
+
+Where the g-series appear
+-------------------------
+Unchanged: "Pairs with: gNN" lines on the green extension boxes, hand-curated in
+glossary/UML_diagrams/extensions.py (EXTENSIONS and NEW_TEMPLATES). The g-series code is in
+glossary/build/gNN_*.py.

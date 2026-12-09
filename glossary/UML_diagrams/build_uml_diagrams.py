@@ -40,6 +40,7 @@ ROW = ("text;strokeColor=none;fillColor={fill};align=left;verticalAlign=top;spac
 SEP = ("line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;"
        "spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;")
 ROW_H = 18
+LINE_H = 16  # px per wrapped line; 14 clipped Consolas underscores under the next row's fill
 CHAR_W = 6.6  # Consolas 11px
 
 
@@ -63,13 +64,18 @@ class Diagram:
             f'as="geometry"/></mxCell>')
         return cid
 
-    def edge(self, src, dst, label="", style="", points=()) -> str:
+    def edge(self, src, dst, label="", style="", points=(), label_near_source=None) -> str:
+        """label_near_source=(dx, dy): pin the label at the source end, shifted by (dx, dy) px,
+        instead of the edge midpoint (which can land on a frame border or a box)."""
         cid = self._id()
         base = ("edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=10;"
                 "dashed=1;fontSize=10;labelBackgroundColor=#ffffff;")
+        geo = ('<mxGeometry x="-1" relative="1" as="geometry">'
+               f'<mxPoint x="{label_near_source[0]}" y="{label_near_source[1]}" as="offset"/>'
+               if label_near_source else '<mxGeometry relative="1" as="geometry">')
         self.cells.append(
             f'<mxCell id="{cid}" value={quoteattr(label)} style={quoteattr(base + style)} edge="1" '
-            f'parent="1" source="{src}" target="{dst}"><mxGeometry relative="1" as="geometry">'
+            f'parent="1" source="{src}" target="{dst}">{geo}'
             + ('<Array as="points">' + "".join(f'<mxPoint x="{x:.0f}" y="{y:.0f}"/>' for x, y in points)
                + '</Array>' if points else "")
             + '</mxGeometry></mxCell>')
@@ -87,7 +93,7 @@ class Diagram:
         for txt, _ in rows:
             plain = re.sub(r"<[^>]+>", "", txt)
             lines = max(1, math.ceil(len(html.unescape(plain)) * CHAR_W / (w - 12)))
-            heights.append(lines * 14 + 4)
+            heights.append(lines * LINE_H + 4)
         total = start + sum(heights) + 8 * len(sections) + 4
         box = self.vertex(header, SWIM.format(start=start, fill=fill, stroke=stroke, extra=extra),
                           x, y, w, total)
@@ -157,9 +163,12 @@ def readme_rows():
 
 
 # ---------------------------------------------------------------- per-template diagram
-COL = {"new": (40, 330), "data": (400, 360), "methods": (790, 480), "checks": (1300, 380),
-       "spec": (1710, 330)}
-SKIP_DIRS = {"tests", "data", "outputs", "__pycache__", ".pytest_cache"}
+# 110 px gutters between columns: wide enough for an edge label ("«generate / load»",
+# "DataFrames", "results checked") to sit in empty space instead of on a box's text.
+COL = {"new": (40, 330), "data": (480, 360), "methods": (950, 480), "checks": (1540, 380),
+       "spec": (2030, 330)}
+RIGHT = COL["spec"][0] + COL["spec"][1]
+SKIP_DIRS = {"tests", "data", "outputs", "sample_run", "__pycache__", ".pytest_cache"}
 
 
 def build_template(tdir: Path, meta) -> Diagram:
@@ -178,16 +187,18 @@ def build_template(tdir: Path, meta) -> Diagram:
            20, 10, 1500, 70)
     legend = [("[S] standard method (README default)", "S"), ("[A] alternative method", "A"),
               ("[naive] shown only to expose bias", "N"), ("helper / shared step", "")]
-    d.uml_box("<b>Legend</b>", legend, 1710, 10, 330, start=26)
+    d.uml_box("<b>Legend</b>", legend, COL["spec"][0], 10, 330, start=26)
 
     y0 = 110
     ids, bottoms = {}, {}
 
     # package frame (drawn first so it sits behind)
+    # Tab is sized to its label so the label never spills over the routing tracks below it.
+    tab_w = int(len(f"package {pkg_name}  (templates/{tdir.name})") * 7.2) + 30
     frame = d.vertex(f"<b>package {esc(pkg_name)}</b>  (templates/{esc(tdir.name)})",
-                     "shape=folder;fontStyle=0;spacingTop=8;tabWidth=330;tabHeight=24;tabPosition=left;"
-                     "html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=#fafafa;"
-                     "strokeColor=#999999;dashed=0;", 20, y0 - 10, 2040, 100)
+                     "shape=folder;fontStyle=0;spacingTop=4;tabWidth=" + str(tab_w) + ";tabHeight=24;"
+                     "tabPosition=left;html=1;verticalAlign=top;align=left;spacingLeft=10;"
+                     "fillColor=#fafafa;strokeColor=#999999;dashed=0;", 20, y0 - 10, RIGHT, 100)
 
     # column A: run.py, Config, small modules
     x, w = COL["new"]
@@ -196,9 +207,9 @@ def build_template(tdir: Path, meta) -> Diagram:
     if (tdir / "run.py").exists():
         rfuncs, _ = read_module(tdir / "run.py")
         run_rows += [("+ " + esc(short_sig(f, 40)), "") for f in rfuncs]
-    ids["run"], h = d.uml_box("«entrypoint»<br><b>run.py</b>", run_rows, x, y0 + 30, w,
+    ids["run"], h = d.uml_box("«entrypoint»<br><b>run.py</b>", run_rows, x, y0 + 40, w,
                               fill="#f5f5f5", stroke="#666666")
-    cy = y0 + 30 + h + 30
+    cy = y0 + 40 + h + 30
     _, ccls = read_module(pkg / "config.py")
     cfg = next(c for c in ccls if c.name == "Config")
     ids["config"], h = d.uml_box("«dataclass»<br><b>Config</b>  (config.py)",
@@ -227,9 +238,9 @@ def build_template(tdir: Path, meta) -> Diagram:
     rows = [("+ " + esc(short_sig(f, 52)), "") for f in gen]
     rows += [("+ " + esc(short_sig(f, 52)), "") for f in load]
     ids["data"], h = d.uml_box("«module»<br><b>data.py</b>  seeded synthetic + public loaders",
-                               rows or [("(no data.py — inputs are Config parameters)", "")], x, y0 + 30, w,
+                               rows or [("(no data.py — inputs are Config parameters)", "")], x, y0 + 40, w,
                                sections=[len(gen)] if gen and load else None)
-    bottoms["data"] = y0 + 30 + h + 20
+    bottoms["data"] = y0 + 40 + h + 20
 
     # column C: methods.py
     x, w = COL["methods"]
@@ -243,15 +254,15 @@ def build_template(tdir: Path, meta) -> Diagram:
             breaks.append(len(rows))
         rows.append((TAG[r] + "+ " + esc(short_sig(f, 62)), r))
         prev = r
-    ids["methods"], h = d.uml_box("«module»<br><b>methods.py</b>  the analysis", rows, x, y0 + 30, w,
+    ids["methods"], h = d.uml_box("«module»<br><b>methods.py</b>  the analysis", rows, x, y0 + 40, w,
                                   sections=breaks)
-    bottoms["methods"] = y0 + 30 + h + 20
+    bottoms["methods"] = y0 + 40 + h + 20
 
     # column D: Finding + checks.py
     x, w = COL["checks"]
     funcs, classes = read_module(pkg / "checks.py")
     finding = next((c for c in classes if c.name == "Finding"), None)
-    cy = y0 + 30
+    cy = y0 + 40
     if finding:
         ids["finding"], h = d.uml_box("«dataclass»<br><b>Finding</b>",
                                       [(esc(f), "") for f in class_fields(finding)], x, cy, w,
@@ -263,7 +274,7 @@ def build_template(tdir: Path, meta) -> Diagram:
 
     # column E: spec / sql folders
     x, w = COL["spec"]
-    cy = y0 + 30
+    cy = y0 + 40
     spec_ids = []
     for sub in sorted(p for p in tdir.iterdir() if p.is_dir() and p.name not in SKIP_DIRS
                       and p.name != pkg_name and not p.name.startswith(".")):
@@ -288,16 +299,21 @@ def build_template(tdir: Path, meta) -> Diagram:
                        x, cy, w, fill="#f5f5f5", stroke="#666666", start=40)
     ids["outputs"] = oid
     cy += h + 20
+    if (tdir / "sample_run").is_dir():
+        _, h = d.uml_box("«artifact»<br><b>sample_run/</b>",
+                         [("committed copy of one run: RUN_LOG.txt, test results, final_tables/", "")],
+                         x, cy, w, fill="#f5f5f5", stroke="#666666", start=40)
+        cy += h + 20
     bottoms["spec"] = cy
 
-    # internal dependencies (two clear tracks above the boxes: y0+4 and y0+18)
+    # internal dependencies: two tracks between the package tab (ends y0+14) and the boxes (y0+40)
     rx, ry, rw, rh = d.geo[ids["run"]]
     mx, my, mw, mh = d.geo[ids["methods"]]
     dx, dy, dw, dh = d.geo[ids["data"]]
     d.edge(ids["run"], ids["config"], "«reads»")
     d.edge(ids["run"], ids["data"], "«generate / load»", "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
     d.edge(ids["run"], ids["methods"], "«calls»", "exitX=0.75;exitY=0;entryX=0.25;entryY=0;",
-           points=[(rx + rw * 0.75, y0 + 18), (mx + mw * 0.25, y0 + 18)])
+           points=[(rx + rw * 0.75, y0 + 31), (mx + mw * 0.25, y0 + 31)])
     d.edge(ids["data"], ids["methods"], "DataFrames", "exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
            "endArrow=block;endFill=1;dashed=0;")
     if "finding" in ids:
@@ -309,7 +325,7 @@ def build_template(tdir: Path, meta) -> Diagram:
         if k in ids:
             sx, sy, sw, sh = d.geo[ids[k]]
             d.edge(ids["data"], ids[k], "«loads»", "exitX=0.75;exitY=0;entryX=0;entryY=0.15;",
-                   points=[(dx + dw * 0.75, y0 + 4), (sx - 20, y0 + 4), (sx - 20, sy + sh * 0.15)])
+                   points=[(dx + dw * 0.75, y0 + 21), (sx - 30, y0 + 21), (sx - 30, sy + sh * 0.15)])
             break
 
     # extension lanes
@@ -349,14 +365,24 @@ def build_template(tdir: Path, meta) -> Diagram:
         d.cells.insert(first, lane_cell)
         tgt = ids.get(lane_target[lane], lane_target[lane])
         if lane in ("data", "methods", "checks"):
+            # label pinned 28 px above the lane, in the empty gap below the package frame
             d.edge(lane_id, tgt, "«extends»", "exitX=0.5;exitY=0;entryX=0.5;entryY=1;strokeColor=#2d6a2d;"
-                   "fontColor=#2d6a2d;endArrow=block;endFill=0;edgeStyle=none;strokeWidth=2;")
+                   "fontColor=#2d6a2d;endArrow=block;endFill=0;edgeStyle=none;strokeWidth=2;",
+                   label_near_source=(0, -28))
         elif lane == "spec":
-            d.edge(lane_id, tgt, "«adds»", "exitX=0.5;exitY=0;entryX=1;entryY=0.5;strokeColor=#2d6a2d;"
-                   "fontColor=#2d6a2d;endArrow=block;endFill=0;strokeWidth=2;")
+            # Unlabelled (the lane title says it); goes up below the package frame, then along the
+            # right of the spec column, so it never runs across a box or its text.
+            sx, sy, sw, sh = d.geo[tgt]
+            d.edge(lane_id, tgt, "", "exitX=0.5;exitY=0;entryX=1;entryY=0.5;strokeColor=#2d6a2d;"
+                   "fontColor=#2d6a2d;endArrow=block;endFill=0;strokeWidth=2;",
+                   points=[(x + w / 2, lane_y - 30), (RIGHT + 30, lane_y - 30), (RIGHT + 30, sy + sh / 2)])
         else:
-            d.edge(lane_id, ids["run"], "«wired from run.py»", "exitX=0;exitY=0.1;entryX=0;entryY=0.5;"
-                   "strokeColor=#2d6a2d;fontColor=#2d6a2d;endArrow=block;endFill=0;strokeWidth=2;")
+            # Unlabelled (the arrow into run.py says it); runs in the 20 px margin
+            # between the package frame (x=20) and the boxes (x=40) so it never crosses text.
+            rx, ry, rw, rh = d.geo[ids["run"]]
+            d.edge(lane_id, ids["run"], "", "exitX=0;exitY=0.1;entryX=0;entryY=0.5;"
+                   "strokeColor=#2d6a2d;fontColor=#2d6a2d;endArrow=block;endFill=0;strokeWidth=2;",
+                   points=[(30, lane_y + lane_h * 0.1), (30, ry + rh / 2)])
         lane_max = max(lane_max, lane_y + lane_h)
 
     # how-to note at the bottom
@@ -389,34 +415,112 @@ HANDOFFS = [("t00", "t01", "prep.py copied"), ("t00", "t05", "prep.py copied"),
             ("t10", "t06", "causal method"), ("t11", "t03", "time-to-event risk"),
             ("t13", "t04", "provider measures"), ("t14", "t09", "experiment readout")]
 
+# Overview grid: group g sits at x = 30 + g*GSTEP; boxes are inset 15 px; row r at y = 145 + r*RSTEP.
+# Arrows never cross a box: they run in the vertical gutters between groups (gut) and in the
+# horizontal channels between rows (chan). Each arrow carries a numbered badge; the labels are
+# listed in the hand-off key, so no label text ever sits on a box or on another line.
+GSTEP, GW, RSTEP = 400, 320, 130
+
 
 def build_overview(dirs, meta) -> Diagram:
     d = Diagram("Toolkit overview")
     d.text("<font style='font-size:22px'><b>healthcare_codebase_temps — toolkit overview</b></font><br>"
-           "<font color='#555555'>16 standalone templates. Arrows are <i>conceptual hand-offs</i> "
-           "(outputs of one feed the next, or helpers are copied) — templates never import each other. "
-           "Dashed green boxes: candidate new templates that would extend the portfolio.</font>",
-           20, 10, 1700, 60)
+           "<font color='#555555'>16 standalone templates. Numbered arrows are <i>conceptual hand-offs</i> "
+           "(outputs of one feed the next, or helpers are copied; see the key) — templates never import "
+           "each other. Dashed green boxes: candidate new templates that would extend the portfolio.</font>",
+           20, 10, 1900, 60)
     names = {p.name.split("_", 1)[0]: p.name for p in dirs}
-    ids, x = {}, 30
-    for gname, tids in GROUPS:
-        gh = 60 + len(tids) * 110
+    col_of = {t: g for g, (_, tids) in enumerate(GROUPS) for t in tids}
+    row_of = {t: i for _, tids in GROUPS for i, t in enumerate(tids)}
+    n_rows = max(len(t) for _, t in GROUPS)
+
+    # boxes first (their heights decide where the channels go); group frames inserted behind later
+    ids = {}
+    for g, (_, tids) in enumerate(GROUPS):
+        for t in tids:
+            ids[t], _ = d.uml_box(f"<b>{esc(names[t])}</b>", [(esc(meta.get(t, ('', ''))[1]), "")],
+                                  30 + g * GSTEP + 15, 145 + row_of[t] * RSTEP, GW - 30,
+                                  fill="#dae8fc", stroke="#6c8ebf", start=26)
+    geo = {t: d.geo[i] for t, i in ids.items()}
+    row_bottom = [max(y + h for t, (x, y, w, h) in geo.items() if row_of[t] == r) for r in range(n_rows)]
+
+    def gut(g, k):          # k-th vertical track in the gutter right of group g (k = 1, 2, 3)
+        return 30 + g * GSTEP + GW + 25 * k - 10
+
+    def chan(r, k):         # k-th horizontal track in the channel below row r
+        return row_bottom[r] + 14 * k
+
+    def L(t, f): x, y, w, h = geo[t]; return (x, y + f * h)
+    def R(t, f): x, y, w, h = geo[t]; return (x + w, y + f * h)
+    def T(t, f): x, y, w, h = geo[t]; return (x + f * w, y)
+    def B(t, f): x, y, w, h = geo[t]; return (x + f * w, y + h)
+    def X(t, f): x, y, w, h = geo[t]; return x + f * w
+    def Y(t, f): x, y, w, h = geo[t]; return y + f * h
+
+    right_margin = 30 + (len(GROUPS) - 1) * GSTEP + GW + 20
+    routes = {
+        ("t00", "t01"): [R("t00", .5), L("t01", .5)],
+        ("t00", "t05"): [B("t00", .5), (X("t00", .5), chan(0, 2)), (X("t05", .2), chan(0, 2)), B("t05", .2)],
+        ("t02", "t05"): [R("t02", .55), (gut(1, 1), Y("t02", .55)), (gut(1, 1), Y("t05", .55)), L("t05", .55)],
+        ("t03", "t06"): [R("t03", .35), (gut(1, 2), Y("t03", .35)), (gut(1, 2), Y("t06", .75)), L("t06", .75)],
+        ("t04", "t07"): [R("t04", .5), (gut(1, 1), Y("t04", .5)), (gut(1, 1), Y("t07", .75)), L("t07", .75)],
+        ("t05", "t07"): [R("t05", .3), (gut(2, 2), Y("t05", .3)), (gut(2, 2), Y("t07", .3)), R("t07", .3)],
+        ("t08", "t05"): [R("t08", .5), (gut(2, 1), Y("t08", .5)), (gut(2, 1), Y("t05", .75)), R("t05", .75)],
+        ("t09", "t10"): [B("t09", .5), T("t10", .5)],
+        ("t10", "t06"): [L("t10", .5), R("t06", .5)],
+        ("t11", "t03"): [B("t11", .3), (X("t11", .3), chan(2, 1)), (X("t03", .7), chan(2, 1)), B("t03", .7)],
+        ("t13", "t04"): [R("t13", .5), (right_margin, Y("t13", .5)), (right_margin, chan(n_rows - 1, 2)),
+                         (X("t04", .5), chan(n_rows - 1, 2)), B("t04", .5)],
+        ("t14", "t09"): [L("t14", .5), (gut(3, 2), Y("t14", .5)), (gut(3, 2), Y("t09", .5)), R("t09", .5)],
+    }
+    # (source, target) whose badge sits on a different segment than the longest one, to keep
+    # badges apart: index of the segment to use.
+    badge_seg = {("t00", "t05"): (1, .5), ("t11", "t03"): (1, .5), ("t13", "t04"): (3, .5),
+                 ("t05", "t07"): (1, .25)}
+
+    key_rows = []
+    for n, (a, b, lbl) in enumerate(HANDOFFS, 1):
+        pts = routes[(a, b)]
+        (ax, ay, aw, ah), (bx, by, bw, bh) = geo[a], geo[b]
+        (sx, sy), (tx, ty) = pts[0], pts[-1]
+        d.edge(ids[a], ids[b], "",
+               f"edgeStyle=none;rounded=0;dashed=0;strokeColor=#7a7a7a;strokeWidth=1.5;"
+               f"exitX={(sx - ax) / aw:.3f};exitY={(sy - ay) / ah:.3f};exitPerimeter=0;"
+               f"entryX={(tx - bx) / bw:.3f};entryY={(ty - by) / bh:.3f};entryPerimeter=0;",
+               points=pts[1:-1])
+        segs = list(zip(pts, pts[1:]))
+        longest = max(range(len(segs)), key=lambda j: abs(segs[j][1][0] - segs[j][0][0])
+                      + abs(segs[j][1][1] - segs[j][0][1]))
+        i, f = badge_seg.get((a, b), (longest, .5))
+        (p0x, p0y), (p1x, p1y) = segs[i]
+        d.vertex(str(n), "ellipse;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#555555;fontSize=10;"
+                 "fontStyle=1;align=center;verticalAlign=middle;",
+                 p0x + f * (p1x - p0x) - 9, p0y + f * (p1y - p0y) - 9, 18, 18)
+        key_rows.append((f"{n:>2}  {a} → {b}: {esc(lbl)}", ""))
+
+    # group frames, drawn behind everything (inserted at the front of the cell list)
+    frame_bottom = chan(n_rows - 1, 3) + 10
+    frames = []
+    for g, (gname, _) in enumerate(GROUPS):
         d.vertex(f"<b>{esc(gname)}</b>", "rounded=1;arcSize=3;html=1;verticalAlign=top;fillColor=#fafafa;"
-                 "strokeColor=#999999;fontSize=13;spacingTop=6;", x, 100, 320, gh)
-        for i, t in enumerate(tids):
-            area, head = meta.get(t, ("", ""))
-            ids[t], _ = d.uml_box(f"<b>{esc(names[t])}</b>", [(esc(head), "")], x + 15, 145 + i * 110,
-                                  290, fill="#dae8fc", stroke="#6c8ebf", start=26)
-        x += 350
-    for a, b, lbl in HANDOFFS:
-        d.edge(ids[a], ids[b], lbl, "strokeColor=#888888;fontColor=#555555;")
-    y = 700
+                 "strokeColor=#999999;fontSize=13;spacingTop=6;", 30 + g * GSTEP, 100, GW, frame_bottom - 100)
+        frames.append(d.cells.pop())
+    title = d.cells.pop(0)
+    d.cells[:0] = [title] + frames
+
+    # hand-off key: in the empty space under t00 (the one-box group)
+    kx, ky, kw, kh = geo["t00"]
+    d.uml_box("<b>Hand-offs</b> (numbered arrows)", key_rows, kx, 145 + RSTEP, kw, start=26,
+              fill="#ffffff", stroke="#999999")
+
+    y = frame_bottom + 50
     d.text("<b>EXTENSION POINT · new templates</b>", 30, y, 600, 24, "fontColor=#2d6a2d;fontSize=14;")
+    step = (len(GROUPS) * GSTEP - 80) / len(NEW_TEMPLATES)
     for i, (name, use, pairs) in enumerate(NEW_TEMPLATES):
         rows = [("<i>Use:</i> " + esc(use), "")]
         if pairs:
             rows.append(("<i>Pairs with:</i> " + esc(pairs), ""))
-        d.uml_box(f"«proposed template»<br><b>{esc(name)}</b>", rows, 30 + i * 345, y + 35, 325,
+        d.uml_box(f"«proposed template»<br><b>{esc(name)}</b>", rows, 30 + i * step, y + 35, step - 20,
                   fill="#d5e8d4", stroke="#82b366", extra="dashed=1;")
     d.text("Each new template copies <code>templates/_skeleton</code> and follows docs/ADDING_A_TEMPLATE.md; "
            "the orchestrator discovers it by folder name with no registration.", 30, y + 200, 1500, 30,

@@ -32,7 +32,7 @@ ROLES = {
     },
     "t04": {
         "S": ["ci_wilson", "evaluate_measure", "rate_summary"],
-        "A": ["ci_jeffreys", "hybrid_rate", "systematic_sample"],
+        "A": ["ci_jeffreys", "hybrid_rate", "systematic_sample", "rate_summary_pooled"],
     },
     "t05": {
         "S": ["pmpm_ratio_of_sums", "truncate_percentile", "decompose_additive", "mlr_regulatory",
@@ -42,13 +42,13 @@ ROLES = {
     },
     "t06": {
         "S": ["match_propensity", "did_pmpm"],
-        "A": ["bootstrap_did", "two_part_did"],
+        "A": ["match_exact", "bootstrap_did", "two_part_did"],
         "N": ["naive_pre_post"],
     },
     "t07": {
         "S": ["shared_savings_core", "reconcile_shared_savings", "reconcile_subcap",
               "reconcile_fee_upside", "scenario_grid"],
-        "A": ["monte_carlo_shared_savings", "msr_for_confidence"],
+        "A": ["monte_carlo_shared_savings", "msr_for_confidence", "scenario_grid_mc"],
     },
     "t08": {
         "S": ["chain_ladder", "forecast_sarimax"],
@@ -57,7 +57,7 @@ ROLES = {
     "t09": {
         "S": ["power_two_proportions", "power_two_means", "design_effect", "cluster_sample_size",
               "stratified_block_randomize"],
-        "A": ["simulate_power", "sim_two_proportions", "sim_cluster_proportions", "sim_cost_did"],
+        "A": ["simple_randomize", "simulate_power", "sim_two_proportions", "sim_cluster_proportions", "sim_cost_did"],
     },
     "t10": {
         "S": ["did_twfe", "event_study", "psm_att", "smd_table"],
@@ -65,8 +65,9 @@ ROLES = {
         "N": ["naive_post_comparison", "naive_difference"],
     },
     "t11": {
-        "S": ["km_table", "logrank", "cox_ph", "ph_test"],
-        "A": ["cox_statsmodels", "discrete_time_hazard", "rmst_difference", "cox_time_varying"],
+        "S": ["km_table", "logrank", "cox_ph", "ph_test", "cox_stratified"],
+        "A": ["cox_statsmodels", "discrete_time_hazard", "rmst_difference", "cox_time_varying",
+              "landmark_cox"],
         "N": ["naive_event_share", "cox_naive_ever_exposed"],
     },
     "t12": {
@@ -74,16 +75,18 @@ ROLES = {
         "A": ["ancova_change", "gee_effect"],
     },
     "t13": {
-        "S": ["risk_model", "oe_table", "funnel_limits", "funnel_flags", "eb_shrink_oe"],
-        "A": ["mixed_logistic_ratios", "eb_beta_binomial"],
+        "S": ["risk_model", "oe_table", "funnel_limits", "funnel_flags", "eb_shrink_oe",
+              "crude_rates"],
+        "A": ["mixed_logistic_ratios", "eb_beta_binomial", "expected_by_strata",
+              "funnel_flags_overdispersed"],
     },
     "t14": {
         "S": ["metric_table_sql", "experiment_readout"],
-        "A": ["metric_table_pandas", "cuped_effect"],
+        "A": ["metric_table_pandas", "cuped_effect", "guardrail_probability_of_harm"],
     },
     "t15": {
         "S": ["funnel", "time_to_start", "km_curve", "pa_metrics"],
-        "A": ["cohort_conversion", "denial_pareto"],
+        "A": ["cohort_conversion", "denial_pareto", "funnel_km"],
         "N": ["naive_median_days"],
     },
 }
