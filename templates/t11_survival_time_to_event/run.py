@@ -49,6 +49,9 @@ def demo(cfg: Config) -> None:
     dt = methods.discrete_time_hazard(df, interval_days=cfg.interval_days, max_days=cfg.max_follow_days)
     print("\n== ALTERNATIVE: discrete-time hazard (30-day periods); acuity effect allowed to change ==")
     print(dt.round(3).to_string(index=False))
+    st = methods.cox_stratified(df, "high_acuity_flag")
+    print("STANDARD non-PH fix: Cox stratified on high_acuity_flag (own baseline hazard per stratum, no HR for it):")
+    print(st.round(4).to_string(index=False))
     rm = methods.rmst_difference(df, cfg.rmst_horizon)
     print(f"\nRMST to day {cfg.rmst_horizon}: program {rm['rmst_treated']:.1f} vs usual care {rm['rmst_control']:.1f} "
           f"readmission-free days (+{rm['difference_days']:.1f})")
@@ -59,6 +62,9 @@ def demo(cfg: Config) -> None:
     print("\n== Immortal time: program starts 0-45 days after discharge; TRUE program HR = 1.0 (it does nothing) ==")
     print(f"WRONG 'ever vs never' Cox HR {naive:.2f}   <- program members had to stay out of hospital until they started")
     print(f"RIGHT time-varying exposure  HR {tv['hr']:.2f} (95% CI {tv['ci_lo']:.2f} to {tv['ci_hi']:.2f})")
+    lm = methods.landmark_cox(it, landmark_day=45)
+    print(f"ALTERNATIVE landmark (day 45) HR {lm['hr']:.2f} (95% CI {lm['ci_lo']:.2f} to {lm['ci_hi']:.2f}); "
+          f"{lm['n_at_landmark']:,} of {len(it):,} members still at risk on day 45")
 
     print("\n== Checks ==")
     fnd = (checks.check_proportional_hazards(ph) + checks.check_censoring(df, cfg.rmst_horizon)
@@ -71,7 +77,9 @@ def demo(cfg: Config) -> None:
     hr.to_csv(OUT / "cox_hazard_ratios.csv", index=False)
     ph.to_csv(OUT / "ph_test.csv", index=False)
     dt.to_csv(OUT / "discrete_time_hazard.csv", index=False)
-    pd.DataFrame([{"design": "ever_vs_never (wrong)", "hr": naive}, {"design": "time_varying", **tv}]).to_csv(
+    st.to_csv(OUT / "cox_stratified_hazard_ratios.csv", index=False)
+    pd.DataFrame([{"design": "ever_vs_never (wrong)", "hr": naive}, {"design": "time_varying", **tv},
+                  {"design": "landmark_day45", **lm}]).to_csv(
         OUT / "immortal_time.csv", index=False)
     print(f"\nOutputs written to {OUT}")
 

@@ -103,3 +103,19 @@ def test_checks():
     assert checks.check_events_per_variable(30, 5)[0].severity == "error" and not checks.check_events_per_variable(200, 5)
     assert checks.check_competing_events(pd.DataFrame({"event_cd": [2] * 10 + [0] * 90}))
     assert checks.check_immortal_time(pd.DataFrame({"start_day": [0, 12, np.nan]}))[0].n_rows == 1
+
+
+def test_stratified_cox_drops_the_nonph_covariate_and_keeps_others(cohort, cox):
+    """STANDARD fix for non-PH (stratify on high acuity): other HRs barely move, no HR for the stratum."""
+    st = methods.cox_stratified(cohort, "high_acuity_flag")
+    assert "high_acuity_flag" not in set(st["covariate"])
+    both = st.merge(cox[1], on="covariate", suffixes=("_strat", "_cox"))
+    assert len(both) == 4 and ((both["hr_strat"] / both["hr_cox"] - 1).abs() < 0.05).all()
+
+
+def test_landmark_analysis_avoids_immortal_time_bias():
+    """ALTERNATIVE landmark_cox: a useless program (HR 1) is no longer protective; a real one is found."""
+    null = methods.landmark_cox(data.immortal_time_cohort(n=4_000, hr_program=1.0, seed=3), landmark_day=45)
+    assert null["ci_lo"] <= 1.0 <= null["ci_hi"] and null["n_at_landmark"] < 4_000
+    real = methods.landmark_cox(data.immortal_time_cohort(n=6_000, hr_program=0.7, seed=4), landmark_day=45)
+    assert real["ci_hi"] < 1.0 and real["ci_lo"] <= 0.75

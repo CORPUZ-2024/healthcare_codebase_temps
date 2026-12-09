@@ -31,10 +31,10 @@ python -m pytest           # 13 tests (incl. doctest)
 
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
-| Expected events | `risk_model`: patient-level logistic **without** provider terms | — | always fit without provider terms; expected = "this patient at an average provider". |
-| Comparison | `oe_table` (exact Poisson CI) + `funnel_flags` (95% / 99.8% limits) | — | — |
+| Expected events | `risk_model`: patient-level logistic **without** provider terms | `expected_by_strata`: indirect standardization on cells (age band × comorbidity count × prior admission) | you need a table anyone can rebuild, or only a few categorical risk factors. Ranks agree with the model (Spearman 0.99 here) but continuous risk is lost inside bands and cells multiply fast. |
+| Comparison | `oe_table` (exact Poisson CI) + `funnel_flags` (95% / 99.8% exact Poisson limits) | `funnel_flags_overdispersed`: Spiegelhalter random-effects limits 1 ± z√(1/E + τ²) | many large providers and `check_overdispersion` fires: Poisson limits flag providers that are merely ordinary (here 16 → 9 outside 95%, φ = 1.7). Normal approximation; poor when E < ~5. |
 | Small providers | `eb_shrink_oe`: Poisson-gamma empirical Bayes, (O + a)/(E + a), reliability E/(E + a) | `mixed_logistic_ratios`: random-intercept logistic (statsmodels variational Bayes), predicted/expected as in CMS hospital measures | you want case-mix coefficients estimated jointly with provider effects, or to match CMS construction. The two agreed here (RMSE 0.126 each). VB is approximate, so use lme4/SAS for production. |
-| Unadjusted rates | — | `eb_beta_binomial` | process measures where risk adjustment isn't appropriate. |
+| Unadjusted rates | `crude_rates`: crude rate per provider with exact Clopper-Pearson CI | `eb_beta_binomial` | process measures where risk adjustment isn't appropriate; use the EB rate when small providers must be ranked. |
 
 ## Findings the tests lock in (seed 13)
 
@@ -87,6 +87,14 @@ adjusting for each hospital's patients and accounting for how few cases the smal
 hospitals are reliably better than expected (about 25-30% fewer readmissions), and two mid-sized hospitals are
 reliably worse (about 40-70% more), even at the strict threshold. The small hospitals' rates are mostly noise,
 and we don't rank them."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t13`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

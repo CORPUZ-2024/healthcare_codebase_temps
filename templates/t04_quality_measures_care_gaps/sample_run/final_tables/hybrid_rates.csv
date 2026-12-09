@@ -1,0 +1,2 @@
+measure_id,eligible_cnt,exclusion_cnt,denominator_cnt,numerator_cnt,rate,ci_lo,ci_hi,interval,reportable_flag,note,sample_size,method
+FAKE_HBA1C_TEST,411,0,411,326,0.7931873479318735,0.7514023949213364,0.8295422355110986,wilson (sample),1,,411,hybrid

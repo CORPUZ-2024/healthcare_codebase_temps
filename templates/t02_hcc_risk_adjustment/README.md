@@ -82,6 +82,14 @@ the top decile. A model fitted to our own data predicts cost better, which suppo
 that the payer model misses cost drivers specific to home-based care — but payment is still based
 on the published score."
 
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t02`, or by hand from this
+folder with the commands in `sample_run/README.md`.
+
 ## Files
 
 ```

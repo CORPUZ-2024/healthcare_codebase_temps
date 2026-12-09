@@ -45,10 +45,10 @@ python -m pytest           # 25 tests (incl. doctest)
 
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
-| Comparison group | `match_propensity`: 1:1 nearest neighbour on logit PS, caliper 0.2 SD, exact on LOB + trigger | exact-only matching (put every covariate in `exact_on`) | you have few, categorical covariates and many controls. With continuous covariates, exact matching discards most participants. |
+| Comparison group | `match_propensity`: 1:1 nearest neighbour on logit PS, caliper 0.2 SD, exact on LOB + trigger | `match_exact`: coarsened exact matching (LOB, trigger, age band, chronic count, pre-PMPM quintile), no model | you have few, categorical covariates and many controls, and need a method Finance can rebuild. Anything left out of the cells stays unbalanced (here `log_risk` SMD 0.37 → DiD −$164 vs. −$189 matched on the PS); finer cells drop more participants. |
 | Effect | `did_pmpm`: member-month-weighted DiD (= ratio-of-sums), cluster-robust SE by pair | `bootstrap_did`: percentile CI from resampled **pairs**, plus P(savings) and P(≥ break-even) | costs are skewed and the sample is small, or the decision needs a probability ("58% chance the program breaks even"). |
-| Cost model | same DiD (a linear model on dollars) | `two_part_did`: logit P(any cost) × Gamma log-link E[PMPM \| cost > 0], recycled predictions | many $0 periods, or you need to separate "fewer members with any cost" from "lower cost per user". Model-based, and noisier here (−$119 against a true −$209). Harder to explain to Finance. |
-| Naive pre/post | — | `naive_pre_post` (**do not report**) | never. It's included to show the bias (−$318 against a true −$209). |
+| Cost model | `did_pmpm` (a linear model on dollars) | `two_part_did`: logit P(any cost) × Gamma log-link E[PMPM \| cost > 0], recycled predictions | many $0 periods, or you need to separate "fewer members with any cost" from "lower cost per user". Model-based, and noisier here (−$119 against a true −$209). Harder to explain to Finance. |
+| Naive pre/post | `did_pmpm` (always report this instead) | `naive_pre_post` (**do not report**) | never. It's included to show the bias (−$318 against a true −$209). |
 
 ## Demo results (seed 21)
 
@@ -105,6 +105,14 @@ a 95% range of $48 to $330. At a $150 PMPM fee plus $300 per enrollment, break-e
 so the best estimate is a small net gain (ROI 0.08). The chance the program at least breaks even is
 about 58%. The 'before vs. after' drop of $318 that a vendor would show is mostly members recovering
 from the hospital stay that got them referred."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t06`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

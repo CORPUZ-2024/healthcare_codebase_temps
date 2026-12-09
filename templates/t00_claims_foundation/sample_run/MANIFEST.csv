@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+claim_line_latest.csv,12493,50,20,claim_id line_seq adj_seq claim_status_cd member_id claim_type_cd tob_cd pos_cd rev_cd hcpcs_cd dx1_cd dx2_cd admit_dt discharge_dt svc_from_dt svc_to_dt paid_dt npi_id allowed_amt paid_amt
+claim_service_category.csv,9947,50,2,claim_id service_category
+dq_findings.csv,3,3,5,check_id severity message fix n_rows
+member_month.csv,20258,50,4,member_id month days_enrolled member_months
+rx_fill.csv,6745,50,9,rx_claim_id member_id fill_dt ndc_cd drug_class days_supply qty paid_amt reversal_flag

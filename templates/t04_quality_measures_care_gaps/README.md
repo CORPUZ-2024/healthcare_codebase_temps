@@ -56,7 +56,7 @@ Add a measure by copying a YAML file. Offsets are months relative to Jan 1 of MY
 |---|---|---|---|
 | Rate CI | `ci_wilson` — Wilson score interval | `ci_jeffreys` — Beta(k+½, n−k+½) quantiles with the boundary rule | rates near 0% or 100% on small denominators (n ≈ 30–60): Wilson's worst-case coverage dips to ~85%, Jeffreys' to ~89% (`test_coverage_near_nominal_and_worst_case_near_zero`). Also for one-sided "below target" statements. Not better on average. Check your own n with `interval_coverage`. |
 | Numerator data | `evaluate_measure` — **administrative**: claims + standard supplemental (lab feed) for the whole denominator | `hybrid_rate` — **hybrid**: systematic sample of 411, admin hits **or** medical-record (chart) hits | the spec allows hybrid and services are known to be missing from claims (point-of-care tests, bundled payments). Typically several points higher (here 69% → 79%). CI is on the sample, not the denominator. **Not comparable** to admin rates or admin benchmarks. |
-| Small denominators | `rate_summary` flags `NR` when n < 30 | — | always on. Pool years or groups instead of ranking. |
+| Small denominators | `rate_summary` flags `NR` when n < 30 | `rate_summary_pooled`: pool periods (most recent first) or small groups until n ≥ 30, Jeffreys CI | you must report something for a small group. The pooled rate describes the pooled window, so a recent change is diluted; compare only with pooled or multi-year benchmarks. |
 
 ## Test data
 
@@ -95,6 +95,14 @@ hospice and prior mastectomy, and 320 of them still have an open gap. Those are 
 list. Our diabetes testing rate is 69% from claims and lab feeds. A chart review of 411 members
 suggests the true rate is about 79%, so part of the 'gap' is missing data, not missing care.
 Fixing the data feed is cheaper than calling members."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t04`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

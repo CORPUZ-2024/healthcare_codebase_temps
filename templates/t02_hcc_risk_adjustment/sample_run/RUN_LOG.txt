@@ -1,0 +1,66 @@
+SAMPLE RUN - t02_hcc_risk_adjustment
+started 2026-12-08T16:54:40  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t02  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t02_hcc_risk_adjustment/)  exit code: 0  time: 1.9 s
+====================================================================================================
+NOTE: all HCC mappings and coefficients are FAKE teaching values.
+
+== Scores == mean raw V24 0.689 | V28 0.681 | PY2025 blend 0.684 | PY2026 payment score 0.611
+
+== Held-out validation (n=1,486) ==
+STANDARD published weights R^2 = 0.063 | ALTERNATIVE empirical weights R^2 = 0.181
+ decile  PR_standard  PR_empirical
+      1         0.73          0.92
+      2         0.73          0.85
+      3         0.87          1.10
+      4         0.81          1.01
+      5         0.91          1.00
+      6         1.02          1.03
+      7         0.96          0.98
+      8         0.96          1.02
+      9         1.16          0.94
+     10         1.24          1.08
+
+== Suspect list for clinical review (NOT for coding): 458 member-conditions ==
+evidence
+dx on non-acceptable source only    279
+drug evidence                       179
+
+== Audit trail for highest-scoring member M001428 (V28 raw) ==
+  variable  coefficient
+    M75_84        0.470
+CANCER_MET        4.209
+       CHF        0.360
+        CP        0.360
+   DIAB_NC        0.166
+  DIAB_CHF        0.112
+       D4P        0.080
+     TOTAL        5.757
+
+== Checks ==
+[warn] RA-010: 717 diagnosis rows come from non-acceptable sources (lab/DME/other) -> Exclude them from scoring; route to suspect-gap review instead.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t02_hcc_risk_adjustment/)  exit code: 0  time: 0.8 s
+====================================================================================================
+PASS  LAB diagnosis excluded
+PASS  hierarchy keeps DIAB_CC and CKD5 only
+PASS  score = F65_74 0.310 + DUAL 0.180 + DIAB_CC 0.302 + CKD5 0.815
+PASS  PY2025 blend = 0.33 V24 + 0.67 V28
+PASS  normalize: 1.05 / 1.05 x (1-0.059) = 0.941
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t02_hcc_risk_adjustment/)  exit code: 0  time: 1.8 s
+====================================================================================================
+..............                                                           [100%]
+14 passed in 0.75s

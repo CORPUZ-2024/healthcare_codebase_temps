@@ -51,9 +51,9 @@ python -m pytest           # 32 tests (incl. doctests)
 
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
-| Settlement | `reconcile_*`: deterministic, closes to the dollar | `monte_carlo_shared_savings`: distribution of outcomes | deciding **whether** to take risk or which track to choose. The deterministic answer uses one expected cost; a real year is a draw. Here, with **zero** true savings, the two-sided contract still pays shared savings 18% of the time and bills losses 17% of the time. |
-| What-if | `scenario_grid`: exact outcomes on a grid | Monte Carlo at each grid point | the grid shows *where* thresholds are; Monte Carlo shows *how likely* you are to land on each side. |
-| Corridor sizing | contract MSR | `msr_for_confidence`: z × CV / √n | checking whether a proposed MSR covers random variation for your population size (`check_msr_vs_random_variation`). |
+| Settlement | `reconcile_shared_savings` / `reconcile_subcap` / `reconcile_fee_upside`: deterministic, closes to the dollar | `monte_carlo_shared_savings`: distribution of outcomes | deciding **whether** to take risk or which track to choose. The deterministic answer uses one expected cost; a real year is a draw. Here, with **zero** true savings, the two-sided contract still pays shared savings 18% of the time and bills losses 17% of the time. |
+| What-if | `scenario_grid`: exact outcomes on a grid | `scenario_grid_mc`: Monte Carlo at each grid point → P(shared savings), P(shared losses), expected payout | the grid shows *where* thresholds are; Monte Carlo shows *how likely* you are to land on each side. |
+| Corridor sizing | contract MSR, applied by `reconcile_shared_savings` | `msr_for_confidence`: z × CV / √n | checking whether a proposed MSR covers random variation for your population size (`check_msr_vs_random_variation`). |
 
 ## Demo results (seed 7, 3.5% true savings, quality 0.88)
 
@@ -101,6 +101,14 @@ we'd still get a check about one year in six and owe a bill about one year in si
 3.5% savings, we'd get a check in about three years out of four. The care-management vendor saved
 $529K against its target but cost us $879K, and its target is inflated because members were enrolled
 after a bad year. Renegotiate the target before renewing."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t07`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

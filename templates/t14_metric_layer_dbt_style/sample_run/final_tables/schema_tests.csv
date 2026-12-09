@@ -1,0 +1,12 @@
+test,failures,status
+not_null:stg_members.member_id,0,PASS
+unique:stg_members.member_id,0,PASS
+accepted_values:stg_members.lob_cd,0,PASS
+not_null:stg_assignments.member_id,0,PASS
+unique:stg_assignments.member_id,0,PASS
+relationships:stg_assignments.member_id->stg_members.member_id,0,PASS
+accepted_values:stg_assignments.arm_cd,0,PASS
+not_null:fct_experiment_member.member_id,0,PASS
+unique:fct_experiment_member.member_id,0,PASS
+accepted_values:fct_experiment_member.engaged_flag,0,PASS
+not_null:fct_experiment_member.post_pmpm,0,PASS

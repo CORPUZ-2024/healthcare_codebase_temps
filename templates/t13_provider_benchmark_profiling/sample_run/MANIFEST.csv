@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+crude_rates_clopper_pearson.csv,80,50,6,provider_id n events rate ci_lo ci_hi
+estimator_accuracy.csv,4,4,3,estimate rmse_log spearman
+funnel_overdispersed.csv,80,50,14,provider_id n_cases observed expected oe oe_lo oe_hi crude_rate rsr flag_0.95 flag_0.998 z_score flag_od_0.95 flag_od_0.998
+funnel_plot.png,,,,(png copied as-is)
+provider_profile.csv,80,50,17,provider_id n_cases observed expected oe oe_lo oe_hi crude_rate rsr flag_0.95 flag_0.998 eb_oe eb_lo eb_hi reliability pe_ratio true_ratio

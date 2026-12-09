@@ -1,0 +1,65 @@
+SAMPLE RUN - t04_quality_measures_care_gaps
+started 2026-12-08T16:54:56  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t04  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t04_quality_measures_care_gaps/)  exit code: 0  time: 12.0 s
+====================================================================================================
+NOTE: measure specs and value sets are FAKE teaching versions of HEDIS / Core Set measures.
+
+== MY2025 rates (STANDARD: administrative method, Wilson 95% CI; ALTERNATIVE: Jeffreys) ==
+     measure_id  eligible_cnt  exclusion_cnt  denominator_cnt  numerator_cnt  rate  ci_lo  ci_hi  jeffreys_lo  jeffreys_hi  reportable_flag
+       FAKE_BCS           722             12              710            390 0.549  0.513  0.586        0.513        0.586                1
+FAKE_HBA1C_TEST           584              3              581            403 0.694  0.655  0.730        0.655        0.730                1
+       FAKE_WCV          2255              0             2255           1157 0.513  0.492  0.534        0.492        0.534                1
+
+== ALTERNATIVE numerator: hybrid method (systematic sample + chart review) ==
+FAKE_HBA1C_TEST: admin 69.4% (n=581) vs hybrid 79.3% (sample n=411, CI 75.1%-83.0%) - not comparable to admin benchmarks
+
+== Small-denominator behaviour: the same measure for one small provider group (n=25) ==
+rate 36%  Wilson 20%-55%  Jeffreys 20%-56%  NR: denominator 25 < 30 - do not publish or rank
+pooled MY2025+MY2024: rate 44% (n=50) Jeffreys 31%-58%  pooled MY2025+MY2024 - compare only with pooled or multi-year benchmarks
+
+== Benchmark position vs. (FAKE) Core Set state rates ==
+measure_id measure_cd  n_states   p25  median   p75  percentile quartile
+  FAKE_BCS     BCS-AD        45 0.446   0.509 0.556      73.333       Q3
+  FAKE_WCV     WCV-CH        45 0.434   0.473 0.526      68.889       Q3
+
+== Care-gap outreach list: 1,596 open gaps ==
+measure_id
+FAKE_BCS            320
+FAKE_HBA1C_TEST     178
+FAKE_WCV           1098
+note
+(no prior service)                                                                   1498
+documented in chart only - request record / supplemental data, do not call member      61
+overdue: last service before window                                                    37
+
+== Checks ==
+[warn] QM-001: 134 event codes contain dots/spaces/lower case -> Normalize codes (methods.normalize_codes) before joining to value sets.
+[info] QM-002: 227 members have overlapping enrollment spans -> Expected with retro changes; CE uses a running max of end dates. Never sum span days.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t04_quality_measures_care_gaps/)  exit code: 0  time: 2.4 s
+====================================================================================================
+PASS  mammogram on first day of the 27-month window counts
+PASS  mammogram one day before the window is an open gap
+PASS  hospice in MY excludes
+PASS  men are not in the BCS population
+PASS  45-day gap passes CE, 46-day gap fails
+PASS  Wilson 0/10 upper = 0.2775
+PASS  Jeffreys 0/10 upper = 0.2172
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t04_quality_measures_care_gaps/)  exit code: 0  time: 11.9 s
+====================================================================================================
+...............................................                          [100%]
+47 passed in 9.38s

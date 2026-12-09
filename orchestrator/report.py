@@ -94,7 +94,17 @@ def write_all(results: list[RunResult], status_root: Path, run_dir: Path, meta: 
     """Write the run folder, overwrite LATEST.*, append run_log.csv. Returns paths written."""
     status_root.mkdir(parents=True, exist_ok=True)
     run_dir.mkdir(parents=True, exist_ok=True)
-    payload = {"meta": meta, "totals": totals(results), "results": [r.to_dict() for r in results]}
+    # Committed files must not carry machine-specific paths: log files are stored relative to status_root.
+    rows = []
+    for r in results:
+        d = r.to_dict()
+        if d.get("log_file"):
+            try:
+                d["log_file"] = Path(d["log_file"]).resolve().relative_to(status_root.resolve()).as_posix()
+            except ValueError:
+                d["log_file"] = Path(d["log_file"]).name
+        rows.append(d)
+    payload = {"meta": meta, "totals": totals(results), "results": rows}
     md, page = to_markdown(results, meta), to_html(results, meta)
     for folder in (run_dir,):
         (folder / "summary.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -118,5 +128,5 @@ def write_all(results: list[RunResult], status_root: Path, run_dir: Path, meta: 
 def run_meta(mode: str, python: str | None) -> dict:
     now = datetime.now()
     return {"run_id": now.strftime("%Y-%m-%dT%H-%M-%S"), "started": now.strftime("%Y-%m-%d %H:%M:%S"),
-            "mode": mode, "python": python or sys.executable,
+            "mode": mode, "python": Path(python or sys.executable).name,   # interpreter name only, no local path
             "platform": f"{platform.system()} {platform.release()} / Python {platform.python_version()}"}

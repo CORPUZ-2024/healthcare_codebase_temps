@@ -47,6 +47,9 @@ def demo(cfg: Config) -> None:
     ro = methods.experiment_readout(fct, spec, cfg.alpha)
     print(f"\n== Experiment readout (SRM p = {srm['p_value']:.2f}) ==")
     print(ro[["metric", "role", "control", "treatment", "diff", "ci_lo", "ci_hi", "p_value", "verdict"]].round(4).to_string(index=False))
+    gp = methods.guardrail_probability_of_harm(fct, spec, threshold=0.20)
+    print("ALTERNATIVE guardrail rule: P(true harm > max_harm), FAIL if > 20%")
+    print(gp.round(4).to_string(index=False))
     cu = methods.cuped_effect(fct, "post_pmpm", "pre_pmpm")
     raw_pm = ro.set_index("metric").loc["post_pmpm"]
     print(f"\nALTERNATIVE CUPED on post_pmpm (covariate pre_pmpm, theta {cu['theta']:.2f}): diff {cu['diff']:.1f} "
@@ -75,6 +78,7 @@ def demo(cfg: Config) -> None:
     pd.DataFrame(tests).to_csv(OUT / "schema_tests.csv", index=False)
     sql_t.to_csv(OUT / "metrics_by_arm.csv", index=False)
     ro.to_csv(OUT / "experiment_readout.csv", index=False)
+    gp.to_csv(OUT / "guardrail_probability_of_harm.csv", index=False)
     (OUT / "compiled_metrics.sql").write_text(methods.metrics_sql(spec) + "\n", encoding="utf-8")
     print(f"\nOutputs written to {OUT}")
 

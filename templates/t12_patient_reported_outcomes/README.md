@@ -39,8 +39,8 @@ python -m pytest           # 15 tests (incl. doctests), ~8 s
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
 | Effect over time | `mixed_model_effect`: MMRM-style linear mixed model on post-baseline scores (baseline covariate, visit × arm, random intercept; statsmodels MixedLM) | `ancova_change`: change ~ baseline + arm on completers · `gee_effect`: exchangeable GEE | ANCOVA for a simple 2-arm study with little dropout; GEE for population-average effects when dropout is completely at random. Under MAR dropout both use less information, and unweighted GEE is formally biased. |
-| Responders | `responder_analysis`, observed only | `missing_as_nonresponder=True` | the conservative convention (regulatory PRO labeling). |
-| Single-arm "improvement" | `arm_mean_change`, mixed-model estimate | completers' raw mean | never report the completers' mean alone when dropout is related to how people are doing. |
+| Responders | `responder_analysis`, observed only | `responder_analysis(missing_as_nonresponder=True)` | the conservative convention (regulatory PRO labeling). |
+| Single-arm "improvement" | `arm_mean_change`, mixed-model estimate | `arm_mean_change` completers' raw mean (`completers_mean_change`) | never report the completers' mean alone when dropout is related to how people are doing. |
 
 ## Findings the tests lock in
 
@@ -87,6 +87,14 @@ now uses that (still missing at random, since it depends on observed scores), an
 answering, mostly those who were struggling. So we used a model that learns from everyone's earlier answers;
 looking only at people who finished would make the program arm look slightly better than it is. Depression
 scores also fell, but by less than the change patients notice."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t12`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

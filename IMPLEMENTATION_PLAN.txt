@@ -1,7 +1,7 @@
 ================================================================================
 HEALTHCARE CODEBASE TEMPLATES — IMPLEMENTATION PLAN  (FINAL v1.0 — AS BUILT, 2026-09-29)
 Repo target : github.com/CORPUZ-2024/healthcare_codebase_temps
-Local target: C:\Users\16502\Documents\GitHub\healthcare_codebase_temps
+Local target: <local clone>
 Source stack: github.com/CORPUZ-2024/healthcare_topics_analytical_stacks
               (data/analytical_tasks.json — 14 analysis task types)
               + project docs ANALYSIS_TASK_MAP.txt, TEST_DATA.txt
@@ -42,7 +42,7 @@ RESOLVED DECISIONS (Section 9 records the options that were offered)
   D3 Languages     -> Python + a DuckDB SQL twin where it teaches something
                       (t00, t01, t04, t05, t06, t08, t14).
   D4 Delivery      -> built in a cloud session, then locally in
-                      C:\Users\16502\Documents\GitHub\healthcare_codebase_temps;
+                      <local clone>;
                       pushed to github.com/CORPUZ-2024/healthcare_codebase_temps.
   D5 Environments  -> one shared .venv (requirements-dev.txt) + per-template
                       requirements.txt.
@@ -736,7 +736,7 @@ DELIVERY — blockers found during scoping (RESOLVED: built locally and pushed; 
   - github.com/CORPUZ-2024/healthcare_codebase_temps is not reachable from
     this session (private, empty, or not yet created; no GitHub credentials
     here).
-  - This session is not linked to your computer, so C:\Users\16502\...
+  - This session is not linked to your computer, so the local clone
     is not reachable yet.
   Options (Decision D4):
     (a) Link this task to your computer in the Claude desktop app -> I build

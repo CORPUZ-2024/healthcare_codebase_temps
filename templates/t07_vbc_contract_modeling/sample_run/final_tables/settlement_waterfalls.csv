@@ -1,0 +1,30 @@
+line,amount_usd,contract_id
+1 Benchmark total,144000000.0,FAKE_MSSP_BASIC_A
+"2 Actual expenditure, raw",144185207.54000002,FAKE_MSSP_BASIC_A
+3 Less truncation above per-person cap,6510235.370000005,FAKE_MSSP_BASIC_A
+"4 Actual expenditure, truncated",137674972.17000002,FAKE_MSSP_BASIC_A
+5 Gross savings (+) / losses (-) = 1 - 4,6325027.829999978,FAKE_MSSP_BASIC_A
+6 ACO shared savings (+) / shared losses owed (-),2226409.7961599925,FAKE_MSSP_BASIC_A
+7 Payer retained savings / absorbed losses = 5 - 6,4098618.0338399853,FAKE_MSSP_BASIC_A
+1 Benchmark total,144000000.0,FAKE_MSSP_ENHANCED
+"2 Actual expenditure, raw",144185207.54000002,FAKE_MSSP_ENHANCED
+3 Less truncation above per-person cap,6510235.370000005,FAKE_MSSP_ENHANCED
+"4 Actual expenditure, truncated",137674972.17000002,FAKE_MSSP_ENHANCED
+5 Gross savings (+) / losses (-) = 1 - 4,6325027.829999978,FAKE_MSSP_ENHANCED
+6 ACO shared savings (+) / shared losses owed (-),4174518.3677999857,FAKE_MSSP_ENHANCED
+7 Payer retained savings / absorbed losses = 5 - 6,2150509.462199992,FAKE_MSSP_ENHANCED
+1 Capitation revenue (cap PMPM x member-months),6826500.0,FAKE_MEDICAID_SUBCAP
+2 Provider cost of covered services,7695963.0,FAKE_MEDICAID_SUBCAP
+3 Stop-loss recovery from plan,208398.35199999998,FAKE_MEDICAID_SUBCAP
+4 Margin before corridor = 1 - 2 + 3,-661064.648,FAKE_MEDICAID_SUBCAP
+5 Corridor settlement: plan pays provider (+) / provider returns (-),228134.82399999996,FAKE_MEDICAID_SUBCAP
+6 Provider final result = 4 + 5,-432929.8240000001,FAKE_MEDICAID_SUBCAP
+7 Plan total cost = 1 + 3 + 5,7263033.176,FAKE_MEDICAID_SUBCAP
+1 Target (baseline x trend x member-months),6764457.336000001,FAKE_CM_FEE_UPSIDE
+2 Actual cost,6235945.41,FAKE_CM_FEE_UPSIDE
+3 Gross savings = 1 - 2,528511.9260000009,FAKE_CM_FEE_UPSIDE
+4 Fees paid,682200.0,FAKE_CM_FEE_UPSIDE
+5 Upside earned,196611.38964000042,FAKE_CM_FEE_UPSIDE
+6 Fees refunded (quality gate missed),0.0,FAKE_CM_FEE_UPSIDE
+7 Vendor revenue = 4 + 5 + 6,878811.3896400004,FAKE_CM_FEE_UPSIDE
+8 Payer net savings = 3 - 7,-350299.4636399995,FAKE_CM_FEE_UPSIDE

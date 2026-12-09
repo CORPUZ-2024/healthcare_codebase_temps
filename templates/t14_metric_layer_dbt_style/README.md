@@ -43,7 +43,7 @@ enforces the layering rules and creates one view per model. `dbt_lite.run_tests`
 |---|---|---|---|
 | Metric computation | `metric_table_sql`: SQL generated from `metrics.yaml`, run where the data live | `metric_table_pandas`: same YAML in pandas | no warehouse (notebook, extract, unit tests of definitions). `check_engine_parity` (MET-004) asserts both give identical numbers. |
 | Effect estimate | `experiment_readout`: two-proportion z (proportions), Welch t (means) | `cuped_effect`: adjust the outcome for a **pre-assignment** covariate | noisy outcomes (cost) with a correlated pre-period value. Here CUPED cut post-PMPM variance by **67%** (CI −35.9..23.0 → −24.1..9.7). |
-| Guardrails | fail if the **upper confidence bound** of harm exceeds `max_harm` (non-inferiority) | — | always. "p > 0.05 for harm" is not safety. A small-sample test shows a guardrail failing with p > 0.05. |
+| Guardrails | `experiment_readout`: fail if the **upper confidence bound** of harm exceeds `max_harm` (non-inferiority) | `guardrail_probability_of_harm`: P(true harm > `max_harm`), fail above a pre-set threshold | leadership wants a probability ("12% chance complaints rose by more than 0.5 points"). Same normal model: with threshold = α/2 it reproduces the standard verdict; set the threshold in the SAP, never after seeing results. "p > 0.05 for harm" is not safety. |
 
 ## Demo results (seed 14)
 
@@ -82,6 +82,14 @@ Synthetic only (`data.generate`), because an experiment's truth and the injected
 the limits we agreed before the test. It's too early to see an effect on cost; even after using last year's
 spending to cut the noise, a 3% cost change needs a larger or longer test. All numbers come from the same
 tested definitions the dashboard uses."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t14`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

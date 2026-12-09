@@ -39,8 +39,29 @@ Windows shortcut: `run_all_tests.bat` (uses `.venv` if present).
 Status values: `PASS`, `FAIL` (a test failed), `ERROR` (collection/import error or crash),
 `TIMEOUT`, `NO_TESTS`. Exit code is 0 only when every template is `PASS`.
 
+## Sample runs — `make_sample_runs.py`
+
+```bash
+python orchestrator/make_sample_runs.py               # every template
+python orchestrator/make_sample_runs.py --only t05    # one template
+```
+
+Runs each template's demo (`run.py`), selftest and pytest in its own process (cwd = the template, as
+if it were a standalone repo) and writes committed snapshots:
+
+| Folder | Content |
+|---|---|
+| `orchestrator/sample_run/` | `RUN_LOG.txt`, `summary.md` / `.csv`, `all_test_results.csv`, `orchestrator_selftests.txt` |
+| `templates/<t>/sample_run/` | `RUN_LOG.txt`, `test_results.csv`, `test_summary.md`, `final_tables/` (demo outputs, CSVs cut to 50 rows), `MANIFEST.csv` |
+
+Machine-specific paths are replaced by `<repo>` / `<template>`. Same contract as `run_all_tests.py`:
+stdlib only, template code never imported.
+
 ## Its own tests
 
-`python -m pytest orchestrator` — discovery, runner, report, CLI exit codes, and the
+`python -m pytest orchestrator` — discovery, runner, report, CLI exit codes, the
 **independence contract** (no template references the orchestrator or another template;
-the orchestrator is stdlib-only; every template has the required files).
+the orchestrator is stdlib-only; every template has the required files), and the
+**method contract** (`test_orch_method_contract.py`): every row of every template's "Method choices"
+table names a STANDARD and an ALTERNATIVE function that exist in the template's package, and every one
+of those functions is called in the template's tests.

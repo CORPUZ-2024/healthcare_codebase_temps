@@ -1,0 +1,7 @@
+file,rows_full,rows_kept,n_columns,columns
+cox_hazard_ratios.csv,5,5,5,covariate hr ci_lo ci_hi p_value
+cox_stratified_hazard_ratios.csv,4,4,5,covariate hr ci_lo ci_hi p_value
+discrete_time_hazard.csv,6,6,4,covariate odds_ratio ci_lo ci_hi
+immortal_time.csv,3,3,7,design hr ci_lo ci_hi n_at_landmark n_exposed landmark_day
+km_cumulative_incidence.csv,8,8,7,group day at_risk cum_incidence ci_lo ci_hi median_days
+ph_test.csv,5,5,3,covariate test_statistic p_value

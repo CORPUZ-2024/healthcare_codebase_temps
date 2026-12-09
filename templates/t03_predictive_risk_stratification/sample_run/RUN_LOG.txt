@@ -1,0 +1,89 @@
+SAMPLE RUN - t03_predictive_risk_stratification
+started 2026-12-08T16:54:45  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t03  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t03_predictive_risk_stratification/)  exit code: 0  time: 5.4 s
+====================================================================================================
+Train 2023: n=6,000, events=437 (EPV 27.3) | Test 2024: n=6,000, events=362
+
+== Out-of-time performance ==
+                  STANDARD logistic  ALTERNATIVE boosting
+auc                           0.761                 0.738
+brier                         0.052                 0.053
+base_rate                     0.060                 0.060
+mean_pred                     0.074                 0.072
+ppv_top5                      0.270                 0.277
+sensitivity_top5              0.224                 0.229
+lift_top5                     4.475                 4.586
+slope                         1.013                 0.610
+intercept                    -0.215                -1.101
+
+Logistic intercept on 2024: -0.22 -> after intercept recalibration mean pred 0.060 vs observed 0.060
+
+== Calibration by decile (logistic) ==
+ decile   n  observed  predicted  obs_to_pred
+      1 600     0.012      0.016        0.751
+      2 600     0.013      0.024        0.554
+      3 600     0.027      0.031        0.873
+      4 600     0.022      0.037        0.579
+      5 600     0.033      0.045        0.740
+      6 600     0.040      0.054        0.737
+      7 600     0.055      0.066        0.829
+      8 600     0.068      0.084        0.809
+      9 600     0.112      0.118        0.945
+     10 600     0.222      0.266        0.835
+
+== Odds ratios per unit (logistic, top 8) ==
+         feature  coef_per_unit  odds_ratio_per_unit
+        chf_flag          1.111                3.036
+       copd_flag          0.680                1.974
+    prior_ip_cnt          0.625                1.868
+   diabetes_flag          0.434                1.543
+    prior_ed_cnt          0.188                1.207
+       dual_flag          0.103                1.108
+      adi_decile          0.038                1.039
+lives_alone_flag          0.034                1.034
+
+== Capacity tiers (STANDARD) ==
+         n  mean_risk  observed
+tier                           
+1      300      0.356     0.270
+2      900      0.137     0.132
+3     4800      0.045     0.034
+
+== k-means segments (ALTERNATIVE): K=4 by silhouette {2: 0.138, 3: 0.145, 4: 0.152, 5: 0.149, 6: 0.131} ==
+           age  n_chronic  prior_ip_cnt  prior_ed_cnt  pdc_pct  hcbs_hours_per_week  adi_decile     n
+segment                                                                                              
+0        52.80       1.30          0.12          0.74     0.74                27.45        5.36   738
+1        54.64       1.44          0.01          0.86     0.62                 2.41        7.88  1987
+2        55.33       1.54          1.18          1.36     0.72                 4.18        5.45   980
+3        54.81       1.28          0.00          0.72     0.80                 2.11        3.52  2295
+
+== Rising risk (re-scored 3 months later, +5%, not Tier 1): 44 members
+
+== Checks ==
+[warn] ANL-006: calibration intercept -0.22 on the test cohort -> Base rate moved: recalibrate the intercept (recalibrate_intercept) before using probabilities.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t03_predictive_risk_stratification/)  exit code: 0  time: 2.5 s
+====================================================================================================
+PASS  EPV = min(class) / predictors
+PASS  AUC better than chance on synthetic data
+PASS  Tier 1 is exactly 5% of members
+PASS  recalibration hits the target rate
+PASS  separation detected
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t03_predictive_risk_stratification/)  exit code: 0  time: 2.9 s
+====================================================================================================
+...........                                                              [100%]
+11 passed in 0.41s

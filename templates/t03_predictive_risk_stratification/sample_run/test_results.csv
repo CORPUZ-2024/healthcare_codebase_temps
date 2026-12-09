@@ -1,0 +1,12 @@
+file,test,outcome,seconds,message
+tests/test_t03_methods.py,test_epv_and_separation,passed,0.009,
+tests/test_t03_methods.py,test_temporal_split_has_no_overlap,passed,0.011,
+tests/test_t03_methods.py,test_logistic_discriminates_and_is_calibrated,passed,0.038,
+tests/test_t03_methods.py,test_boosting_runs_and_is_calibrated_by_isotonic,passed,0.106,
+tests/test_t03_methods.py,test_odds_ratios_recover_direction,passed,0.007,
+tests/test_t03_methods.py,test_evaluate_known_answer,passed,0.005,
+tests/test_t03_methods.py,test_calibration_table_and_recalibration,passed,0.01,
+tests/test_t03_methods.py,test_capacity_tiers,passed,0.002,
+tests/test_t03_methods.py,test_kmeans_finds_planted_clusters,passed,0.182,
+tests/test_t03_methods.py,test_rising_risk,passed,0.003,
+tests/test_t03_methods.py,test_checks,passed,0.001,

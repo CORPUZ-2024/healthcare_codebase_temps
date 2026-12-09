@@ -30,7 +30,7 @@ template), `IMPLEMENTATION_PLAN.txt` (scope) and `docs/CONVENTIONS.md` (rules). 
 ## Setup (Windows, VS Code)
 
 ```powershell
-cd C:\Users\16502\Documents\GitHub\healthcare_codebase_temps
+cd <local clone>
 py -3.11 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements-dev.txt

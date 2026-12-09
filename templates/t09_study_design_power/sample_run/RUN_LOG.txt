@@ -1,0 +1,72 @@
+SAMPLE RUN - t09_study_design_power
+started 2026-12-08T16:56:09  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t09  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t09_study_design_power/)  exit code: 0  time: 5.5 s
+====================================================================================================
+Scenario (FAKE): transitional-care program; primary endpoint 30-day readmission.
+
+== Primary: readmission 18% -> 14% (STANDARD: statsmodels, Cohen's h 0.109) ==
+n per arm 1,314 (total 2,628) for 80% power at alpha 0.05
+ALTERNATIVE simulation at that n: power 81.0% +/- 2.4%
+ n_per_arm  power
+       400  0.340
+       800  0.589
+      1200  0.763
+      1600  0.871
+      2000  0.933
+MDE with only 800 per arm: 18% -> 12.9% (a 28% relative reduction)
+
+== Cluster randomization: practices of 40 patients, ICC 0.02 ==
+design effect 1.78 -> 59 practices per arm (2,360 patients per arm)
+simulated power: 79% with 59 practices/arm vs. 53% if DEFF is ignored (33/arm)
+
+== Secondary: caregiver burden, difference 4.0 points (SD 14.0) -> n per arm 194 ==
+
+== Cost: 10% lower PMPM on $1,200 (CV 2.5), DiD on change scores ==
+analytic (normal) n per arm: 9,813
+  simulated power at n=4,906: 38%
+  simulated power at n=9,813: 68%
+  simulated power at n=14,719: 85%
+-> cost endpoints need thousands per arm; readmission is usually the better primary endpoint.
+
+== Stratified permuted-block randomization (block sizes 2/4) ==
+arm                control  treatment
+site_cd risk_tier                    
+EAST    HIGH            18         19
+        MEDIUM          22         21
+NORTH   HIGH            39         40
+        MEDIUM          56         56
+SOUTH   HIGH            29         29
+        MEDIUM          35         36
+ALTERNATIVE simple randomization: max within-stratum imbalance 15 (blocks guarantee <= 2); 1 balance finding(s)
+
+== Checks ==
+[warn] PWR-001: power 59% < 80% target -> Report the MDE for the n you have, extend enrollment, or use a more sensitive endpoint.
+[error] PWR-002: randomizing by practice but design effect = 1.0 -> Apply 1 + (m - 1) x ICC (cluster_sample_size) or simulate.
+[info] PWR-005: outcome CV 2.5 (skewed) -> Use simulate_power with the real analysis (DiD / two-part / bootstrap); consider truncation.
+(PWR-001 is for the 800-per-arm scenario; PWR-002 shows what happens if DEFF is left at 1.0)
+
+Outputs written to <template>\outputs (SAP_draft.md, randomization_list.csv, power tables)
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t09_study_design_power/)  exit code: 0  time: 1.9 s
+====================================================================================================
+PASS  n per arm 20% vs 15% = 903 (Cohen's h)
+PASS  n per arm d = 0.5 = 64
+PASS  DEFF(40, 0.02) = 1.78
+PASS  MDE at the planned n returns the planned p2
+PASS  power at the solved n >= 80%
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t09_study_design_power/)  exit code: 0  time: 4.2 s
+====================================================================================================
+.......................                                                  [100%]
+23 passed in 3.02s

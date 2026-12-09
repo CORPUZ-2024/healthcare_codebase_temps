@@ -86,3 +86,15 @@ def test_observed_never_shows_the_future(sim, cfg):
         assert (sim["observed"][c].dropna() <= cut).all()
     later = sim["truth"]["soc_dt"] > cut
     assert later.sum() > 0 and sim["observed"].loc[later, "soc_dt"].isna().all()
+
+
+def test_km_funnel_uses_every_referral_and_recovers_truth(sim, cfg):
+    """ALTERNATIVE funnel_km: P(reached stage within 60 days) is within 2 points of the truth for every
+    stage, while the naive 'share reached so far' over all referrals is biased low."""
+    obs, truth = sim["observed"], sim["truth"]
+    f = methods.funnel_km(obs, cfg.as_of, 60).set_index("stage")
+    assert f.loc["referred", "n_reached_observed"] == len(obs)
+    for name, col in methods.STAGES[1:]:
+        true_p = ((truth[col] - truth["referral_dt"]).dt.total_seconds() / 86_400 <= 60).mean()
+        assert f.loc[name, "p_reached_by_horizon"] == pytest.approx(true_p, abs=0.02)
+    assert obs["soc_dt"].notna().mean() < f.loc["started_care", "p_reached_by_horizon"]

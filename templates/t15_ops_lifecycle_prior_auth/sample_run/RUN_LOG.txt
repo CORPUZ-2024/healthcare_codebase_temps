@@ -1,0 +1,97 @@
+SAMPLE RUN - t15_ops_lifecycle_prior_auth
+started 2026-12-08T16:57:42  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t15  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t15_ops_lifecycle_prior_auth/)  exit code: 0  time: 1.0 s
+====================================================================================================
+5,000 referrals 2025-01-01 .. 2025-12-31; data cut 2025-12-31
+
+== STANDARD funnel: all referrals vs. referrals at least 60 days old ==
+       stage  n_all  conv_from_prev_all  n_60d_old  conv_from_prev_60d_old  median_days_from_prev_60d_old
+    referred   5000               1.000       4189                   1.000                          0.000
+    assessed   4366               0.873       3697                   0.883                          3.000
+pa_requested   4121               0.944       3512                   0.950                          0.782
+  pa_decided   4079               0.990       3512                   1.000                          3.475
+started_care   3089               0.757       2708                   0.771                          5.492
+retained_90d   1782               0.773       1782                   0.773                         90.000
+
+== ALTERNATIVE funnel: KM P(reached stage within 60 days), every referral, open ones censored ==
+       stage  p_reached_by_horizon  conv_from_prev  n_reached_observed
+    referred                 1.000           1.000                5000
+    assessed                 0.881           0.881                4366
+pa_requested                 0.835           0.948                4121
+  pa_decided                 0.836           1.001                4079
+started_care                 0.643           0.770                3089
+
+== Time from referral to start of care ==
+  P(started by day  7): KM 5.4% | TRUE (full follow-up) 5.4%
+  P(started by day 14): KM 35.2% | TRUE (full follow-up) 35.2%
+  P(started by day 30): KM 62.8% | TRUE (full follow-up) 62.8%
+  P(started by day 60): KM 64.3% | TRUE (full follow-up) 64.5%
+  half of ALL referrals start within 19 days (KM); among those who started, the median is 14 days - two different questions, label which one you report
+  most recent month's referrals (n=424, still open at the cut): naive 'started' share 34% vs KM P(started by day 30) 63% vs TRUE 63%; naive median among started 12 days vs eventual 13.5
+
+== Prior authorization (targets: expedited 72h, standard 168h per CMS-0057-F) ==
+ priority  n_decided  pct_approved  pct_denied  pct_denials_appealed  pct_overturned_of_appealed  median_hours  mean_hours  pct_within_target
+expedited        832         0.784       0.216                 0.339                       0.459        40.830      46.796              0.843
+ standard       3247         0.824       0.176                 0.412                       0.536        99.052     111.987              0.823
+median decision hours by payer:
+pa_priority_cd  expedited  standard
+payer_cd                           
+MA_C                 41.9      98.5
+MCD_A                39.9     100.3
+MCD_B                41.2      97.8
+
+== ALTERNATIVE: monthly cohorts, started within 30 days (immature cohorts blank) ==
+ cohort  n_referrals  mature_flag  conversion_rate
+2025-01          411            1            0.630
+2025-02          386            1            0.585
+2025-03          444            1            0.633
+2025-04          388            1            0.639
+2025-05          402            1            0.689
+2025-06          409            1            0.655
+2025-07          420            1            0.643
+2025-08          462            1            0.608
+2025-09          440            1            0.586
+2025-10          415            1            0.653
+2025-11          399            1            0.586
+2025-12          424            0              NaN
+
+== ALTERNATIVE: denial reasons (Pareto) ==
+                 denial_reason   n  share  cum_share
+missing clinical documentation 289  0.385      0.385
+       not medically necessary 150  0.200      0.585
+           service not covered  95  0.127      0.712
+       out-of-network provider  77  0.103      0.815
+             duplicate request  58  0.077      0.892
+           member not eligible  46  0.061      0.953
+               incorrect codes  35  0.047      1.000
+
+== Checks ==
+[warn] OPS-001: expedited: 16% decided after target; standard: 18% decided after target -> Break down by payer and reason; escalate payers that miss CMS-0057-F timeframes.
+[info] OPS-002: 1 referral cohort(s) still immature -> Show them as 'in progress' or use the KM curve; never as low conversion.
+[warn] OPS-004: expedited: 46% of appealed denials overturned; standard: 54% of appealed denials overturned -> Review the top denial reasons (Pareto) with the payer; documentation fixes often clear most.
+[info] OPS-005: 38% of referrals have not started care (yet or ever) -> Report KM-based time to start (time_to_start), not the median among those who started.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t15_ops_lifecycle_prior_auth/)  exit code: 0  time: 0.7 s
+====================================================================================================
+PASS  KM: S(2) = 0.75, S(4) = 0.375
+PASS  expedited: 48h within 72h, 96h not -> 50%
+PASS  standard: 120h within 168h, 193h not -> 50%
+PASS  expedited overturn rate = 1/1
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t15_ops_lifecycle_prior_auth/)  exit code: 0  time: 1.4 s
+====================================================================================================
+............                                                             [100%]
+12 passed in 0.30s

@@ -1,0 +1,58 @@
+SAMPLE RUN - t00_claims_foundation
+started 2026-12-08T16:54:16  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t00  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t00_claims_foundation/)  exit code: 0  time: 5.4 s
+====================================================================================================
+Synthetic universe: enrollment=1,026, providers=63, medical=13,075, pharmacy=7,033
+
+== Data-quality findings ==
+[ERROR] VAL-005: 3 rows duplicate the grain npi_id
+        fix: Find the extra key (version? location?) or de-duplicate before any join/sum.
+[WARN ] CLN-061: 26 enrollment spans overlap an earlier span for the same member
+        fix: Merge spans before member-months (methods._merge_overlaps does this); decide which plan wins.
+[WARN ] VAL-031: 1 trailing month(s) below 70% of baseline: 2024-12
+        fix: Exclude or complete (IBNR, see t08) incomplete months before trending.
+
+== Version collapse ==
+raw lines 13,075 -> latest 12,493; paid latest $5,759,037.72 vs net-of-deltas $5,759,037.72
+
+== Member months ==
+daily-prorated 20,003.1 vs mid-month rule 20,000.0
+
+== Paid by service category (claim-level hierarchy) ==
+service_category
+IP            3494674.0
+HCBS           835114.0
+ED             600746.0
+PROF           410574.0
+OP             209122.0
+TELEHEALTH     208808.0
+
+== Pharmacy == 7,033 rows -> 6,745 fills after removing reversal pairs
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t00_claims_foundation/)  exit code: 0  time: 1.3 s
+====================================================================================================
+PASS  NPI Luhn example 1234567893
+PASS  latest-version output is unique on claim_id+line_seq
+PASS  replacement(latest) == delta(net) paid total
+PASS  15/31 proration = 0.484
+PASS  no member has > 1.0 member-month in a month
+PASS  NDC 4-4-2 -> 11 digits
+PASS  every claim gets exactly one category
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t00_claims_foundation/)  exit code: 0  time: 2.7 s
+====================================================================================================
+..............................                                           [100%]
+30 passed in 1.56s

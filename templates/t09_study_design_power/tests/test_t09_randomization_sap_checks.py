@@ -24,6 +24,20 @@ def test_randomization_deterministic_and_seed_sensitive(units):
     assert not a.equals(methods.stratified_block_randomize(units, ["site_cd"], seed=2)["arm"])
 
 
+def test_simple_randomization_is_fair_but_not_balanced(units):
+    """ALTERNATIVE simple_randomize: about 50/50 overall, deterministic per seed, but - unlike permuted
+    blocks - it routinely breaks the within-stratum imbalance bound across many seeds."""
+    r = methods.simple_randomize(units, strata=["site_cd", "risk_tier"], seed=3)
+    assert r["arm"].isin(["control", "treatment"]).all() and len(r) == len(units)
+    assert 0.40 < (r["arm"] == "treatment").mean() < 0.60
+    assert r["arm"].equals(methods.simple_randomize(units, strata=["site_cd", "risk_tier"], seed=3)["arm"])
+    broken = sum(bool(checks.check_randomization_balance(methods.simple_randomize(units, strata=["site_cd", "risk_tier"], seed=s)))
+                 for s in range(20))
+    blocked = sum(bool(checks.check_randomization_balance(
+        methods.stratified_block_randomize(units, ["site_cd", "risk_tier"], (2, 4), seed=s))) for s in range(20))
+    assert broken >= 15 and blocked == 0
+
+
 def test_balance_check_catches_bad_list(units):
     bad = units.assign(stratum_id=0, arm=["treatment"] * 200 + ["control"] * 100)
     assert checks.check_randomization_balance(bad)[0].check_id == "PWR-003"

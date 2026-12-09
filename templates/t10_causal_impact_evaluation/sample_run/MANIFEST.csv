@@ -1,0 +1,5 @@
+file,rows_full,rows_kept,n_columns,columns
+balance_smd.csv,5,5,4,covariate smd_raw smd_matched smd_weighted
+effect_estimates.csv,6,6,9,design estimand effect se ci_lo ci_hi p_value n_clusters max_weight_share
+event_study.csv,13,13,4,rel_month coef ci_lo ci_hi
+its_counterfactual.csv,60,50,4,month_start observed fitted no_policy

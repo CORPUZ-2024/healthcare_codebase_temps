@@ -1,0 +1,13 @@
+file,test,outcome,seconds,message
+tests/test_t15_ops.py,test_km_matches_hand_calculation,passed,0.001,
+tests/test_t15_ops.py,test_km_recovers_truth_despite_open_referrals,passed,0.03,
+tests/test_t15_ops.py,test_recent_cohort_naive_share_is_badly_biased_km_is_not,passed,0.005,
+tests/test_t15_ops.py,test_funnel_counts_monotone_and_mature_view_higher,passed,0.009,
+tests/test_t15_ops.py,test_funnel_hand_example,passed,0.004,
+tests/test_t15_ops.py,test_pa_metrics_recover_generator,passed,0.006,
+tests/test_t15_ops.py,test_cohort_table_marks_immature,passed,0.005,
+tests/test_t15_ops.py,test_denial_pareto,passed,0.001,
+tests/test_t15_ops.py,test_checks,passed,0.02,
+tests/test_t15_ops.py,test_observed_never_shows_the_future,passed,0.002,
+tests/test_t15_ops.py,test_km_funnel_uses_every_referral_and_recovers_truth,passed,0.153,
+ops_lifecycle_prior_auth/methods.py,ops_lifecycle_prior_auth.methods.km_curve,passed,0.027,

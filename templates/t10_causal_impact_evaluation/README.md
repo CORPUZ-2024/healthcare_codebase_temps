@@ -32,7 +32,7 @@ python -m pytest           # 22 tests (incl. doctest); ~10 s, several are small 
 |---|---|---|---|
 | Units adopt at one date | `did_twfe`: y ~ treated×post + unit FE + time FE, SEs clustered by unit; `event_study` for pre-trends | `its_segmented` (one series, no control) | no comparison group exists (statewide policy). ITS can't separate the policy from anything else that changed that month. |
 | Members selected into a program | `psm_att`: 1:1 NN on logit PS (scikit-learn), caliper 0.2 SD → **ATT among matched** + `smd_table` | `ipw` (ATE or ATT), `aipw_ate` (doubly robust) | you need the ATE, don't want to discard unmatched participants, or want protection against a misspecified model (AIPW is right if *either* the PS or the outcome model is right). |
-| ITS standard errors | `se_method="glsar"`: AR(1) feasible GLS | Newey-West HAC, naive OLS (reported alongside) | see below. **This reverses the textbook default** on purpose. |
+| ITS standard errors | `its_segmented(se_method="glsar")`: AR(1) feasible GLS | `its_segmented(se_method="hac")` Newey-West HAC, or `"ols"` (all reported alongside) | see below. **This reverses the textbook default** on purpose. |
 
 ## Findings the tests lock in
 
@@ -85,6 +85,14 @@ estimate for the whole population is about 3.0. For the practice workflow, adopt
 about 1.9 ED visits per 1,000 member-months more than similar practices that didn't adopt, and before
 the rollout both groups were moving together. The statewide policy shows an immediate drop of about
 3 visits per 1,000, but with no comparison group we can't rule out that something else changed that month."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t10`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

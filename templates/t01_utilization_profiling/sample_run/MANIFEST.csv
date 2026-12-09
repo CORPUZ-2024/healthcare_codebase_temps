@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+ed_monthly_trend.csv,24,24,6,month events member_months rate_per_1000 r12_rate_per_1000 yoy_pct
+ed_trend.png,,,,(png copied as-is)
+frequent_ed_users.csv,39,39,2,member_id max_visits_in_window
+index_stays_readmissions.csv,496,50,11,member_id admit_dt discharge_dt paid_amt n_claims los_days stay_id next_admit_dt days_to_readmit readmit_flag eligible_flag
+utilization_per_1000.csv,4,4,8,event_type events member_months rate lo hi alos_days days_per_1000

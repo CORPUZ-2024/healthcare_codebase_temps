@@ -56,6 +56,12 @@ def demo(cfg: Config) -> None:
     print(f"ALTERNATIVE two-part (logit x Gamma) {tp['did_pmpm']:6.1f}   any-cost OR {tp['part1_odds_ratio']:.2f}, "
           f"cost-if-any ratio {tp['part2_cost_ratio']:.2f}")
     print(f"cells: participants {did['treated_pre']:.0f} -> {did['treated_post']:.0f}; controls {did['control_pre']:.0f} -> {did['control_post']:.0f}")
+    # ALTERNATIVE comparison group: coarsened exact matching (no propensity model).
+    ex = methods.match_exact(mp, cfg.exact_on, seed=cfg.seed)
+    ex_did = methods.did_pmpm(ex)
+    ex_bal = methods.balance_table(mp, ex).set_index("covariate")["smd_after"]
+    print(f"ALTERNATIVE exact-match DiD       {ex_did['did_pmpm']:9.1f}   95% CI {ex_did['ci_lo']:.1f} to {ex_did['ci_hi']:.1f}; "
+          f"{ex_did['n_pairs']:,} pairs; worst |SMD| {ex_bal.abs().max():.2f} ({ex_bal.abs().idxmax()} not in the cells)")
     pt = methods.pre_trend_test(d["panel"], matched, cfg.pre_months)
     print(f"pre-trend slope difference {pt['slope_diff_pmpm_per_month']:.1f} PMPM/month (p = {pt['p_value']:.2f})")
 
@@ -88,6 +94,7 @@ def demo(cfg: Config) -> None:
     matched.to_csv(OUT / "matched_members.csv", index=False)
     pd.DataFrame([{"method": "naive_pre_post", "did_pmpm": naive}, {"method": "matched_did", **did},
                   {"method": "pair_bootstrap", **boot}, {"method": "two_part", **tp},
+                  {"method": "exact_match_did", **ex_did},
                   {"method": "TRUTH_synthetic", "did_pmpm": -truth}]).to_csv(OUT / "effect_estimates.csv", index=False)
     pd.DataFrame([{"scenario": "point", **r}, {"scenario": "ci_low_savings", **r_lo}, {"scenario": "ci_high_savings", **r_hi}]) \
         .to_csv(OUT / "roi.csv", index=False)

@@ -1,0 +1,63 @@
+SAMPLE RUN - t13_provider_benchmark_profiling
+started 2026-12-08T16:57:14  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t13  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t13_provider_benchmark_profiling/)  exit code: 0  time: 7.3 s
+====================================================================================================
+19,238 patients at 80 providers (volume 12-863); overall 30-day readmission 21.0%
+risk model c-statistic 0.68; between-provider variance tau^2 0.040 (shrinkage a = 25)
+
+== Accuracy vs the TRUE provider ratio (synthetic only) ==
+                     estimate  rmse_log  spearman
+         crude rate / average     0.594     0.573
+          O/E (STANDARD, raw)     0.499     0.776
+     EB-shrunk O/E (STANDARD)     0.126     0.785
+mixed model P/E (ALTERNATIVE)     0.126     0.786
+
+== Smallest and largest providers ==
+             n_cases  observed  expected    oe  oe_lo  oe_hi  eb_oe  reliability  pe_ratio  true_ratio  flag_0.95
+provider_id                                                                                                      
+H002              12         0      1.17  0.00   0.00   3.16   0.96         0.04      0.92        0.64          0
+H068              13         2      3.29  0.61   0.07   2.20   0.95         0.12      0.93        1.01          0
+H018              30         8      8.02  1.00   0.43   1.96   1.00         0.24      0.99        0.94          0
+H029              40         8      6.98  1.15   0.49   2.26   1.03         0.22      1.04        1.05          0
+H001             776       157    138.26  1.14   0.96   1.33   1.11         0.85      1.11        1.09          0
+H007             777        56     83.80  0.67   0.50   0.87   0.74         0.77      0.70        0.79         -1
+H023             863       121    187.46  0.65   0.54   0.77   0.69         0.88      0.67        0.75         -1
+
+funnel: 16 outside 95% limits, 5 outside 99.8%
+ALTERNATIVE overdispersed funnel (phi 1.70, tau^2 0.0146): 9 outside 95%, 1 outside 99.8%
+ALTERNATIVE expected by strata (40 cells, smallest 56): accuracy {'rmse_log': 0.4996567668879247, 'spearman': 0.769057665260197}
+funnel plot -> <template>\outputs\funnel_plot.png
+
+== External benchmark (FAKE national HRRP-style file, 2,494 hospitals reported) ==
+best provider H023: EB O/E 0.69 -> national percentile 0 (national median 1.00); suppressed small hospitals: 6
+
+== Checks ==
+[warn] BEN-001: 2 provider(s) with < 25 cases -> Show them with EB estimates and intervals; exclude from rankings / tiering.
+[info] BEN-002: 20% of providers outside the 95% limits (expect ~5% by chance) -> Use EB-shrunk / mixed-model estimates or overdispersion-adjusted limits before acting on flags.
+[info] BEN-004: crude vs risk-adjusted rank correlation 0.67 -> Never publish crude rankings for this measure.
+[warn] ANL-013: benchmark period 2021-07-01..2024-06-30 vs yours 2024-07-01..2025-06-30 (365 days apart) -> Use the release whose performance period matches yours, or state the lag and trend-adjust.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t13_provider_benchmark_profiling/)  exit code: 0  time: 2.6 s
+====================================================================================================
+PASS  O/E: A = 2/1, B = 1/1
+PASS  funnel at E=100: 95% limits ~0.81-1.20
+PASS  EB pulls the small provider (O=0, E=2) furthest toward 1
+PASS  EB reliability rises with expected count
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t13_provider_benchmark_profiling/)  exit code: 0  time: 6.9 s
+====================================================================================================
+.................                                                        [100%]
+17 passed in 3.83s

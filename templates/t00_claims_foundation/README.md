@@ -90,6 +90,14 @@ adjustments, divided by the exact number of enrolled member-days converted to mo
 three months are incomplete because claims are still coming in; we either exclude them or
 estimate what's missing."
 
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t00`, or by hand from this
+folder with the commands in `sample_run/README.md`.
+
 ## Files
 
 ```

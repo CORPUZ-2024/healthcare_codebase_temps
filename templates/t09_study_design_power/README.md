@@ -37,9 +37,9 @@ python -m pytest           # 22 tests (incl. doctests)
 
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
-| Power / sample size | statsmodels `NormalIndPower` (Cohen's h) / `TTestIndPower` | `simulate_power` with the planned analysis | clusters (especially < 8–10 per arm), skewed outcomes, DiD, unequal attrition, or any analysis without a closed form. Here the normal formula says 9,813 per arm for a 10% cost reduction, **but simulating the same analysis gives 68% power, not 80%.** |
-| Clustering | DEFF = 1 + (m − 1) × ICC | simulation with beta-binomial clusters | few clusters, or unequal cluster sizes. Ignoring DEFF drops simulated power to **53%**; with it, 79%. |
-| Allocation | stratified permuted blocks (random sizes 2/4) | — (simple randomization) | only very large trials; blocks guarantee balance within ±2 per stratum. |
+| Power / sample size | `power_two_proportions` / `power_two_means` (statsmodels `NormalIndPower`, Cohen's h / `TTestIndPower`) | `simulate_power` with the planned analysis | clusters (especially < 8–10 per arm), skewed outcomes, DiD, unequal attrition, or any analysis without a closed form. Here the normal formula says 9,813 per arm for a 10% cost reduction, **but simulating the same analysis gives 68% power, not 80%.** |
+| Clustering | `cluster_sample_size`: DEFF = 1 + (m − 1) × ICC | `sim_cluster_proportions` with `simulate_power`: beta-binomial clusters, cluster-level analysis | few clusters, or unequal cluster sizes. Ignoring DEFF drops simulated power to **53%**; with it, 79%. |
+| Allocation | `stratified_block_randomize`: stratified permuted blocks (random sizes 2/4) | `simple_randomize`: independent coin flip per unit | only very large trials (thousands per stratum). Blocks guarantee balance within ±2 per stratum; simple randomization breaks that bound in most seeds on the 400-unit demo list. |
 
 ## Demo results
 
@@ -76,6 +76,14 @@ or about 60 practices per group if we randomize practices instead. Practices' pa
 other, so each practice counts for less. Trying to prove cost savings directly would need roughly
 14,000 per group, because costs swing so much from person to person. So we measure readmissions
 and translate them into dollars (t06)."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t09`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

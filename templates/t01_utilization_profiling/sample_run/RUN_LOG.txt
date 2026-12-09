@@ -1,0 +1,60 @@
+SAMPLE RUN - t01_utilization_profiling
+started 2026-12-08T16:54:25  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t01  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t01_utilization_profiling/)  exit code: 0  time: 9.2 s
+====================================================================================================
+== Utilization per 1,000 member-years (2023-01..2024-09) � STANDARD exact Poisson CI ==
+  event_type  events  member_months   rate     lo     hi  alos_days  days_per_1000
+    ED_VISIT    1132        26234.8  517.8  488.1  548.8        NaN            NaN
+    HCBS_DAY    3116        26234.8 1425.3 1375.7 1476.2        NaN            NaN
+    IP_ADMIT     466        26234.8  213.2  194.2  233.4        4.4          947.7
+OFFICE_VISIT    7600        26234.8 3476.3 3398.6 3555.3        NaN            NaN
+ED visits: exact Poisson CI 488-549 vs ALTERNATIVE member-bootstrap 477-558 (wider = overdispersion)
+
+== 30-day all-cause readmissions ==
+STANDARD per index stay: 79/476 = 16.6% (95% CI 13.5%-20.2%)
+ALTERNATIVE per 1,000 member-years: 36.1 (95% CI 28.6-45.0)
+
+== Annualized paid per member: distribution ==
+{'n': 1500, 'mean': 5731.84, 'median': 1738.09, 'sd': 10574.42, 'cv': 1.84, 'p10': 149.35, 'p25': 646.74, 'p75': 5632.47, 'p90': 16010.96, 'p99': 51961.69, 'share_zero': 0.06}
+
+== Frequent ED users (>= 4 visits in 12 months): 39 members
+
+== ED trend: rolling-12 (STANDARD) and YoY same month (ALTERNATIVE), last 6 months ==
+         events  member_months  rate_per_1000  r12_rate_per_1000  yoy_pct
+month                                                                    
+2024-07    55.0       1237.065        533.521            504.877   -0.097
+2024-08    55.0       1217.903        541.915            513.362    0.243
+2024-09    45.0       1203.300        448.766            513.435   -0.009
+2024-10     NaN            NaN            NaN                NaN      NaN
+2024-11     NaN            NaN            NaN                NaN      NaN
+2024-12     NaN            NaN            NaN                NaN      NaN
+
+== Checks ==
+[warn] ANL-020: 4 stays combine multiple claims (transfers or interim bills) -> Confirm the transfer rule with the clinical team; report admissions from stays, not claims.
+[warn] VAL-031: trailing months below 70% of baseline: 2024-12 -> Pass incomplete_after= to the trend functions (or complete with t08).
+
+Chart: <template>\outputs\ed_trend.png
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t01_utilization_profiling/)  exit code: 0  time: 1.8 s
+====================================================================================================
+PASS  transfer (admit 1 day after discharge) merges into one stay
+PASS  readmission 12 days after discharge is flagged
+PASS  exact Poisson CI for 10 events / 1,200 MM = 48.0-183.9
+PASS  describe: mean > median for skewed data
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t01_utilization_profiling/)  exit code: 0  time: 4.2 s
+====================================================================================================
+..................                                                       [100%]
+18 passed in 2.15s

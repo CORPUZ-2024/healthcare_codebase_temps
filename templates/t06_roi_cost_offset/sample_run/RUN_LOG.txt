@@ -1,0 +1,66 @@
+SAMPLE RUN - t06_roi_cost_offset
+started 2026-12-08T16:55:33  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t06  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t06_roi_cost_offset/)  exit code: 0  time: 4.3 s
+====================================================================================================
+NOTE: synthetic data with a known 20% effect; program fee and costs are FAKE.
+
+== Matching == 1,178 participants, 8,211 potential controls -> 1,053 pairs
+           covariate  mean_treated  mean_control  smd_before  smd_after
+                 age        58.258        58.416       0.313     -0.008
+         female_flag         0.519         0.493       0.025      0.053
+         chronic_cnt         2.181         2.191       0.636     -0.006
+            log_risk         0.813         0.808       0.934      0.007
+        log_pre_pmpm         5.330         5.368       0.475     -0.015
+  log_pre_last3_pmpm         4.961         5.034       0.503     -0.025
+pre_last3_admit_flag         0.422         0.422       0.892      0.000
+
+== Effect on PMPM (negative = savings) ==
+TRUTH (synthetic only)               -209.2
+naive participant pre/post           -317.6   <- regression to the mean + trend; do not report
+STANDARD matched DiD                 -188.7   95% CI -329.7 to -47.7 (cluster-robust)
+ALTERNATIVE pair bootstrap CI        -188.7   95% CI -336.4 to -59.3; P(savings) = 99.7%, P(>= break-even 175) = 58.1%
+ALTERNATIVE two-part (logit x Gamma) -118.8   any-cost OR 0.87, cost-if-any ratio 0.89
+cells: participants 1046 -> 837; controls 1067 -> 1046
+ALTERNATIVE exact-match DiD          -164.1   95% CI -315.0 to -13.2; 1,063 pairs; worst |SMD| 0.37 (log_risk not in the cells)
+pre-trend slope difference -3.6 PMPM/month (p = 0.90)
+
+== ROI (500 participants x 12 months) ==
+gross savings $1,132,107 - program cost $1,050,000 = net $82,107; ROI 0.08 (CI -0.73 to 0.88); break-even savings 175.00 PMPM
+
+== Tornado: net savings (base $82,107) ==
+savings_pmpm            -763,766 ..       927,981  ########################################
+program_fee_pmpm         262,107 ..       -97,893  ########
+months_in_program        -33,946 ..       198,161  #####
+one_time_cost            157,107 ..       -67,893  #####
+participants              57,475 ..       106,740  #
+
+== Checks ==
+[warn] ROI-002: 11% of participants had no control inside the caliper -> Report the effect as 'among matchable participants'; describe who was dropped.
+[warn] ROI-004: participants' PMPM in the 3 months before enrollment is 1.26x the earlier pre months -> Never report participants' pre/post change as savings; use a matched comparison (DiD).
+[info] ROI-005: lower CI savings 48 PMPM is below break-even 175 -> State the probability of breaking even (bootstrap) alongside the point ROI.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t06_roi_cost_offset/)  exit code: 0  time: 2.5 s
+====================================================================================================
+PASS  ROI: 72,000 gross - 45,000 cost = 27,000 net, ROI 0.60
+PASS  break-even = fee 25 + 150/12 = 37.50 PMPM
+PASS  DiD = (75-150) - (90-75) = -90 PMPM
+PASS  naive pre/post = -75 PMPM (overstates savings)
+PASS  tornado: savings bar is widest
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t06_roi_cost_offset/)  exit code: 0  time: 6.6 s
+====================================================================================================
+..........................                                               [100%]
+26 passed in 3.23s

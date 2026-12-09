@@ -1,0 +1,10 @@
+,STANDARD logistic,ALTERNATIVE boosting
+auc,0.761,0.738
+brier,0.052,0.053
+base_rate,0.06,0.06
+mean_pred,0.074,0.072
+ppv_top5,0.27,0.277
+sensitivity_top5,0.224,0.229
+lift_top5,4.475,4.586
+slope,1.013,0.61
+intercept,-0.215,-1.101

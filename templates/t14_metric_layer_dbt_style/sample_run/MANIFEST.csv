@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+compiled_metrics.sql,,,,(sql copied as-is)
+experiment_readout.csv,4,4,10,metric role control treatment diff ci_lo ci_hi p_value se verdict
+guardrail_probability_of_harm.csv,2,2,6,metric harm_estimate se max_harm prob_harm_exceeds_margin verdict
+metrics_by_arm.csv,2,2,6,arm_cd n_units engagement_rate post_pmpm complaint_rate opt_out_rate
+schema_tests.csv,11,11,3,test failures status

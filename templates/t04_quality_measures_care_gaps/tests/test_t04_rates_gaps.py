@@ -52,6 +52,20 @@ def test_stability_flag():
     assert all(type(s[k]) is float for k in ("rate", "ci_lo", "ci_hi"))
 
 
+def test_pooled_rate_summary_makes_small_groups_reportable():
+    """ALTERNATIVE for small denominators: pooling stops as soon as n >= 30, counts add up."""
+    ml = pd.DataFrame({"measure_id": "X", "eligible_flag": 1, "exclusion_flag": 0,
+                       "denominator_flag": [1] * 18, "numerator_flag": [1] * 6 + [0] * 12})
+    assert methods.rate_summary(ml)["reportable_flag"] == 0
+    r = methods.rate_summary_pooled({"MY2025": ml, "MY2024": ml, "MY2023": ml})
+    assert r["pooled_labels"] == ["MY2025", "MY2024"] and r["denominator_cnt"] == 36
+    assert r["numerator_cnt"] == 12 and r["reportable_flag"] == 1 and r["note"].startswith("pooled")
+    # never reaching the minimum: everything is pooled and the rate is still NR
+    tiny = ml.head(5)
+    r2 = methods.rate_summary_pooled({"a": tiny, "b": tiny})
+    assert r2["n_pooled"] == 2 and r2["reportable_flag"] == 0 and r2["note"].startswith("NR")
+
+
 def test_systematic_sample_size_and_determinism():
     ids = pd.Series([f"M{i:04d}" for i in range(1000)])
     a, b = methods.systematic_sample(ids, 411, seed=1), methods.systematic_sample(ids, 411, seed=1)

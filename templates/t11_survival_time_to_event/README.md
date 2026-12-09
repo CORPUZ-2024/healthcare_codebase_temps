@@ -30,9 +30,9 @@ python -m pytest           # 14 tests, ~5 s
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
 | Model | `cox_ph`: lifelines `CoxPHFitter` (Efron ties) + `ph_test` (Schoenfeld, rank time) | `cox_statsmodels`: statsmodels `PHReg` | lifelines isn't available or allowed. Same model: HRs match to < 1e-7 here. |
-| Non-proportional hazards | — | `discrete_time_hazard`: pooled logistic on 30-day periods with period-specific effects | the PH test flags a covariate (here high acuity: HR 2.5 for the first 30 days, then 1.2). The Cox HR (1.41) is an average that depends on follow-up length; the discrete-time model recovers **2.40 → 1.18**. |
-| Summary for non-statisticians | HR | `rmst_difference`: readmission-free days to day 180 | always show it next to the HR. It needs no PH assumption and reads as "program members spent 10.4 more days out of the hospital". |
-| Exposure that starts after day 0 | — | `cox_time_varying`: counting-process rows, exposure switches on at the start date | **always**, when the program begins after the index date. |
+| Non-proportional hazards | `cox_stratified`: Cox stratified on the offending covariate (own baseline hazard per stratum; no HR for it) | `discrete_time_hazard`: pooled logistic on 30-day periods with period-specific effects | the PH test flags a covariate (here high acuity: HR 2.5 for the first 30 days, then 1.2). The Cox HR (1.41) is an average that depends on follow-up length; the discrete-time model recovers **2.40 → 1.18**. |
+| Summary for non-statisticians | HR from `cox_ph` | `rmst_difference`: readmission-free days to day 180 | always show it next to the HR. It needs no PH assumption and reads as "program members spent 10.4 more days out of the hospital". |
+| Exposure that starts after day 0 | `cox_time_varying`: counting-process rows, exposure switches on at the start date | `landmark_cox`: keep members at risk on day 45, exposure = started by day 45, clock restarts | you need one row per member or a simple story ("enrolled within 45 days"). Loses early events and counts later starters as unexposed; report the landmark. Never use "ever vs. never" (`cox_naive_ever_exposed`). |
 
 ## Findings the tests lock in
 
@@ -79,6 +79,14 @@ the transitional-care program. After adjusting for age, frailty, caregiver suppo
 were readmitted at about two-thirds the rate. Over six months they spent about 10 more days out of the
 hospital. One caution: members who started the program weeks after discharge must be counted as unexposed
 until they started. Counted the wrong way, even a program that does nothing looks 25% better."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t11`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

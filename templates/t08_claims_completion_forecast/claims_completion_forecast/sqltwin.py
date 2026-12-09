@@ -22,11 +22,15 @@ def run_sql(filename: str, tables: dict[str, pd.DataFrame], **params) -> pd.Data
     """Execute sql/<filename> with ``tables`` registered as views and ``{params}`` substituted."""
     import duckdb  # imported here so the rest of the template works without duckdb installed
 
+    # Read the SQL file and substitute {placeholders} from params.
     sql = (SQL_DIR / filename).read_text(encoding="utf-8").format(**params)
+    # In-memory DuckDB: nothing is persisted, so each call starts clean.
     con = duckdb.connect()
     try:
+        # Register each DataFrame as a view under the table name the SQL expects.
         for name, df in tables.items():
             con.register(name, df)
+        # Run the query and hand the result back as a pandas DataFrame.
         return con.execute(sql).df()
     finally:
         con.close()

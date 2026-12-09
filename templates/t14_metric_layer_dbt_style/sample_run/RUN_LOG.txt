@@ -1,0 +1,66 @@
+SAMPLE RUN - t14_metric_layer_dbt_style
+started 2026-12-08T16:57:31  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t14  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t14_metric_layer_dbt_style/)  exit code: 0  time: 3.5 s
+====================================================================================================
+== dbt_lite build order ==
+  stg_assignments -> stg_claims_monthly -> stg_members -> stg_outreach -> int_member_cost -> int_member_outreach -> fct_experiment_member
+== schema tests: 11/11 PASS ==
+
+== Metrics by arm (STANDARD: SQL generated from metrics.yaml) ==
+   arm_cd  n_units  engagement_rate  post_pmpm  complaint_rate  opt_out_rate
+  control    10000           0.2281   756.5625          0.0098        0.0169
+treatment    10000           0.2510   750.1094          0.0107        0.0213
+ALTERNATIVE pandas engine: identical
+
+== Experiment readout (SRM p = 1.00) ==
+         metric      role  control  treatment    diff    ci_lo   ci_hi  p_value              verdict
+engagement_rate   primary   0.2281     0.2510  0.0229   0.0111  0.0347   0.0001                  WIN
+      post_pmpm secondary 756.5625   750.1094 -6.4531 -35.8777 22.9715   0.6673 no detectable effect
+ complaint_rate guardrail   0.0098     0.0107  0.0009  -0.0019  0.0037   0.5275                 PASS
+   opt_out_rate guardrail   0.0169     0.0213  0.0044   0.0006  0.0082   0.0230                 PASS
+ALTERNATIVE guardrail rule: P(true harm > max_harm), FAIL if > 20%
+        metric  harm_estimate     se  max_harm  prob_harm_exceeds_margin verdict
+complaint_rate         0.0009 0.0014     0.005                    0.0020    PASS
+  opt_out_rate         0.0044 0.0019     0.010                    0.0019    PASS
+
+ALTERNATIVE CUPED on post_pmpm (covariate pre_pmpm, theta 0.82): diff -7.2 (95% CI -24.1 to 9.7, p = 0.405); variance reduced 67% vs raw CI -35.9 to 23.0 (p = 0.667)
+
+== What the tests catch: the same pipeline on a raw extract with 4 injected defects ==
+  FAIL unique:stg_members.member_id: 1 row(s)
+  FAIL accepted_values:stg_members.lob_cd: 1 row(s)
+  FAIL unique:stg_assignments.member_id: 1 row(s)
+  FAIL relationships:stg_assignments.member_id->stg_members.member_id: 1 row(s)
+  FAIL accepted_values:stg_assignments.arm_cd: 1 row(s)
+  FAIL unique:fct_experiment_member.member_id: 2 row(s)
+  5% of treatment members silently lost upstream -> SRM p = 2.2e-04
+
+== Checks ==
+[error] MET-001: 6 schema test(s) failed: unique:stg_members.member_id (1); accepted_values:stg_members.lob_cd (1); unique:stg_assignments.member_id (1); relationships:stg_assignments.member_id->stg_members.member_id (1); accepted_values:stg_assignments.arm_cd (1); unique:fct_experiment_member.member_id (2) -> Fix the upstream data or the staging model; do not publish metrics built on failing tests.
+[error] MET-002: sample ratio mismatch: treatment share 0.487, p = 2.2e-04 -> Find where units were lost (assignment logging, joins, eligibility filters) before reading any result.
+(the MET-001 / MET-002 lines come from the defect scenarios, not the main run)
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t14_metric_layer_dbt_style/)  exit code: 0  time: 1.8 s
+====================================================================================================
+PASS  build order a -> b -> c
+PASS  ref() compiles to the relation name
+PASS  unique test finds the duplicated id
+PASS  not_null test finds the NULL
+PASS  SRM flags 5,000 vs 4,700
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t14_metric_layer_dbt_style/)  exit code: 0  time: 5.6 s
+====================================================================================================
+...................                                                      [100%]
+19 passed in 3.57s

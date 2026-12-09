@@ -32,6 +32,10 @@ def demo(cfg: Config) -> None:
     print(f_all.merge(f_mat, on="stage", suffixes=("_all", "_60d_old"))[
         ["stage", "n_all", "conv_from_prev_all", "n_60d_old", "conv_from_prev_60d_old", "median_days_from_prev_60d_old"]].round(3).to_string(index=False))
 
+    fkm = methods.funnel_km(obs, cfg.as_of, 60)
+    print("\n== ALTERNATIVE funnel: KM P(reached stage within 60 days), every referral, open ones censored ==")
+    print(fkm.round(3).to_string(index=False))
+
     tts = methods.time_to_start(obs, cfg.as_of, cfg.report_days)
     true_days = (truth["soc_dt"] - truth["referral_dt"]).dt.days
     print("\n== Time from referral to start of care ==")
@@ -68,6 +72,7 @@ def demo(cfg: Config) -> None:
         print(f"[{f.severity}] {f.check_id}: {f.message} -> {f.fix}")
 
     f_mat.to_csv(OUT / "funnel_mature.csv", index=False)
+    fkm.to_csv(OUT / "funnel_km_60d.csv", index=False)
     tts["curve"].to_csv(OUT / "km_time_to_start.csv", index=False)
     pa.to_csv(OUT / "pa_metrics.csv", index=False)
     coh.to_csv(OUT / "cohort_conversion.csv", index=False)

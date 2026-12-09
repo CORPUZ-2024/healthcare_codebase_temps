@@ -144,3 +144,26 @@ def test_msr_reduces_chance_payouts(enh):
     _, none = methods.monte_carlo_shared_savings({**enh, "msr_pct": 0.0, "mlr_pct": 0.0}, 12_000, B, 0.0, 0.9, n_sims=800, seed=4)
     assert wide["p_shared_savings"] < none["p_shared_savings"]
     assert none["p_shared_savings"] == pytest.approx(0.5, abs=0.06)
+
+
+def test_scenario_grid_mc_probabilities_and_agreement_with_grid(enh):
+    """ALTERNATIVE scenario_grid_mc: probabilities are valid, rise with savings, and the MC mean is
+    near the deterministic grid value where the outcome is far from a corridor edge."""
+    g = methods.scenario_grid_mc(enh, B, 12_000, [-0.06, 0.0, 0.08], [0.9], n_sims=300, seed=1)
+    assert len(g) == 3
+    tot = g["p_shared_savings"] + g["p_shared_losses"] + g["p_within_corridor"]
+    assert (tot <= 1.0 + 1e-9).all() and (g[["p_shared_savings", "p_shared_losses"]] >= 0).all().all()
+    assert g["p_shared_savings"].is_monotonic_increasing and g["p_shared_losses"].is_monotonic_decreasing
+    far = g[g["savings_pct"] == 0.08].iloc[0]                    # deep inside the savings region
+    assert far["p_shared_savings"] > 0.95
+    assert far["expected_aco_amount"] == pytest.approx(far["deterministic_aco_amount"], rel=0.1)
+
+
+def test_msr_for_confidence_shrinks_with_population_and_drives_the_check():
+    """ALTERNATIVE corridor sizing: z x CV / sqrt(n) - 4x the beneficiaries halves the MSR, and the
+    VBC-002 check fires exactly when the contract MSR is below it."""
+    a, b = methods.msr_for_confidence(2.0, 5_000), methods.msr_for_confidence(2.0, 20_000)
+    assert a == pytest.approx(2 * b)
+    assert methods.msr_for_confidence(2.0, 5_000, 0.95) > a
+    assert checks.check_msr_vs_random_variation(a * 0.9, 5_000, 2.0)
+    assert not checks.check_msr_vs_random_variation(a * 1.1, 5_000, 2.0)

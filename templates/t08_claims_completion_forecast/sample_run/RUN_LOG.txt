@@ -1,0 +1,86 @@
+SAMPLE RUN - t08_claims_completion_forecast
+started 2026-12-08T16:55:59  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t08  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t08_claims_completion_forecast/)  exit code: 0  time: 4.1 s
+====================================================================================================
+== Development factors (volume-weighted, last 12 months) ==
+ lag  factor  n_rows  cv_individual  cdf_to_ultimate
+   0  1.9097      12         0.0435           2.8760
+   1  1.2799      12         0.0250           1.5060
+   2  1.1016      12         0.0128           1.1766
+   3  1.0378      12         0.0097           1.0681
+   4  1.0189      12         0.0071           1.0292
+   5  1.0059      12         0.0046           1.0101
+   6  1.0023      12         0.0016           1.0042
+   7  1.0012      12         0.0011           1.0019
+
+== Last 8 incurred months as of 2025-12-31 (STANDARD chain ladder; ALTERNATIVE BF for age <= 2) ==
+                      age  completion_pct  paid_pmpm  completed_pmpm method  true_pmpm  cl_pmpm  bf_pmpm
+incurred_month_start                                                                                    
+2025-05                 7           0.998    473.089         473.973     CL    473.550  473.973  474.014
+2025-06                 6           0.996    509.829         511.960     CL    514.542  511.960  511.950
+2025-07                 5           0.990    466.232         470.936     CL    476.850  470.936  470.967
+2025-08                 4           0.972    447.983         461.045     CL    463.671  461.045  461.815
+2025-09                 3           0.936    470.828         502.875     CL    508.626  502.875  503.461
+2025-10                 2           0.850    458.007         537.373     BF    551.814  538.884  537.373
+2025-11                 1           0.664    378.772         552.491     BF    538.261  570.414  552.491
+2025-12                 0           0.348    219.833         587.381     BF    587.804  632.239  587.381
+
+IBNR estimate $14,936,283 vs. TRUE $15,302,233 (synthetic only); paid-basis PMPM for the last month understates by 63%
+
+== IBNR backtest: mean |error| of the ultimate by age, 12 historical data cuts ==
+     chain_ladder  bornhuetter_ferguson
+age                                    
+0          0.0506                0.0311
+1          0.0261                0.0243
+2          0.0123                0.0125
+3          0.0133                0.0136
+4          0.0083                0.0086
+5          0.0053                0.0055
+6          0.0016                0.0016
+
+== 12-month forecast of completed PMPM (95% interval) ==
+         sarimax_mean  sarimax_lo  sarimax_hi  ets_mean  ets_lo  ets_hi
+2026-01         580.0       539.0       623.0     553.0   529.0   577.0
+2026-02         572.0       526.0       621.0     553.0   529.0   577.0
+2026-03         562.0       516.0       612.0     530.0   507.0   553.0
+2026-04         554.0       507.0       603.0     528.0   506.0   552.0
+2026-05         508.0       465.0       553.0     489.0   468.0   511.0
+2026-06         548.0       502.0       597.0     512.0   490.0   535.0
+2026-07         504.0       461.0       549.0     480.0   459.0   501.0
+2026-08         493.0       451.0       537.0     490.0   469.0   512.0
+2026-09         538.0       492.0       586.0     516.0   494.0   539.0
+2026-10         575.0       526.0       626.0     540.0   517.0   564.0
+2026-11         591.0       541.0       644.0     542.0   519.0   566.0
+2026-12         628.0       575.0       685.0     568.0   543.0   593.0
+holdout (6 months): MAPE SARIMAX 3.3% (interval coverage 100%) | ETS 4.5% (coverage 33%)
+
+== Checks ==
+[warn] IBNR-004: last 3 months' lag 0->1 factor is -16.0% vs. the average -> Processing speed changed: shorten the averaging window or adjust factors; confirm with claims ops.
+(the IBNR-004 line, if shown, comes from a second run with faster claims processing in the last 6 months)
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t08_claims_completion_forecast/)  exit code: 0  time: 0.7 s
+====================================================================================================
+PASS  triangle: Feb lag 2 is in the future (NaN), not 0
+PASS  f0 = (80 + 90) / (50 + 60) = 1.5455
+PASS  f1 = 100 / 80 = 1.25
+PASS  Mar ultimate (CL) = 40 x 1.5455 x 1.25 = 77.27
+PASS  Mar ultimate (BF) = 40 + 120 x (1 - 1/1.9318)
+PASS  Jan fully developed: IBNR 0
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t08_claims_completion_forecast/)  exit code: 0  time: 4.9 s
+====================================================================================================
+..........................                                               [100%]
+26 passed in 3.65s

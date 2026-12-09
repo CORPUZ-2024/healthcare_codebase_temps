@@ -1,0 +1,5 @@
+file,rows_full,rows_kept,n_columns,columns
+monte_carlo_summary.csv,4,4,10,contract_id true_savings_pct p_shared_savings p_shared_losses p_within_corridor expected_aco_amount aco_p05 aco_p50 aco_p95 sd_savings_rate
+scenario_grid_enhanced.csv,24,24,7,savings_pct quality outcome gross_savings aco_amount payer_amount aco_pmpy
+scenario_grid_mc_enhanced.csv,8,8,9,savings_pct quality p_shared_savings p_shared_losses p_within_corridor expected_aco_amount aco_p05 aco_p95 deterministic_aco_amount
+settlement_waterfalls.csv,29,29,3,line amount_usd contract_id

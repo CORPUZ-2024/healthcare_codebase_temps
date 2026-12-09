@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+benchmark_position.csv,2,2,8,measure_id measure_cd n_states p25 median p75 percentile quartile
+care_gap_outreach.csv,1596,50,9,member_id measure_id measure_title age close_by_dt needed last_service_dt last_service_source note
+hybrid_rates.csv,1,1,13,measure_id eligible_cnt exclusion_cnt denominator_cnt numerator_cnt rate ci_lo ci_hi interval reportable_flag note sample_size method
+measure_rates.csv,3,3,14,measure_id eligible_cnt exclusion_cnt denominator_cnt numerator_cnt rate ci_lo ci_hi interval reportable_flag note jeffreys_lo jeffreys_hi method
+member_level_detail.csv,8519,50,15,member_id measure_id age ce_flag gap_cnt max_gap_days denom_event_flag eligible_flag exclusion_flag exclusion_reason denominator_flag numerator_flag numerator_dt gap_open_flag status

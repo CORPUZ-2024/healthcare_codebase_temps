@@ -1,0 +1,5 @@
+file,rows_full,rows_kept,n_columns,columns
+empirical_weights.csv,29,29,2, relative_cost_weight
+member_scores.csv,3000,50,5,member_id raw_v24 raw_v28 blend_py2025 payment_score_py2026
+predictive_ratios_standard.csv,10,10,6,decile n mean_score actual predicted predictive_ratio
+suspect_gaps_for_clinical_review.csv,458,50,3,member_id suspected_hcc evidence

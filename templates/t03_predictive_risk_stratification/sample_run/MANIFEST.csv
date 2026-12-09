@@ -1,0 +1,7 @@
+file,rows_full,rows_kept,n_columns,columns
+calibration.png,,,,(png copied as-is)
+member_tiers.csv,6000,50,4,member_id risk tier label_ip_6m
+model_performance.csv,9,9,3, STANDARD logistic ALTERNATIVE boosting
+odds_ratios.csv,16,16,3,feature coef_per_unit odds_ratio_per_unit
+rising_risk.csv,44,44,5,member_id risk_prev risk_curr tier risk_change
+segment_profiles.csv,4,4,9,segment age n_chronic prior_ip_cnt prior_ed_cnt pdc_pct hcbs_hours_per_week adi_decile n

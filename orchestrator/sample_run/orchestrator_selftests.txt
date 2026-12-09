@@ -1,0 +1,5 @@
+$ python -m pytest orchestrator -q
+exit code 0  (8.9 s)
+
+..............................................................           [100%]
+62 passed in 8.51s

@@ -1,0 +1,5 @@
+file,rows_full,rows_kept,n_columns,columns
+power_cost_simulated.csv,3,3,2,n_per_arm simulated_power
+power_curve_primary.csv,5,5,2,n_per_arm power
+randomization_list.csv,400,50,7,member_id site_cd risk_tier stratum_id arm block_id seq_in_stratum
+SAP_draft.md,,,,(md copied as-is)

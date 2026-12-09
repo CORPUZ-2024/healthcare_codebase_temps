@@ -1,0 +1,5 @@
+file,rows_full,rows_kept,n_columns,columns
+burden_scores_long.csv,1800,50,7,caregiver_id arm_flag visit_month observed_flag score n_items_missing prorated_flag
+burden_scores_wide.csv,598,50,7,caregiver_id arm_flag score_0 score_3 score_6 change_3 change_6
+effect_estimates.csv,4,4,8,method effect se ci_lo ci_hi p_value n_people n_obs
+responders.csv,2,2,4,arm_flag n responders responder_rate

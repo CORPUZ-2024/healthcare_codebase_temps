@@ -1,0 +1,4 @@
+check_id,severity,message,fix,n_rows
+VAL-005,error,3 rows duplicate the grain npi_id,Find the extra key (version? location?) or de-duplicate before any join/sum.,3
+CLN-061,warn,26 enrollment spans overlap an earlier span for the same member,Merge spans before member-months (methods._merge_overlaps does this); decide which plan wins.,26
+VAL-031,warn,1 trailing month(s) below 70% of baseline: 2024-12,"Exclude or complete (IBNR, see t08) incomplete months before trending.",1

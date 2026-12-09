@@ -73,6 +73,14 @@ times the average. The main drivers are heart failure, COPD, prior admissions an
 adherence. We checked it on a later year than it was built on and adjusted it for this year's lower
 admission rate."
 
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t03`, or by hand from this
+folder with the commands in `sample_run/README.md`.
+
 ## Files
 
 ```

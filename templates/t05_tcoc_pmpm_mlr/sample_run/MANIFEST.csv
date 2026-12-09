@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+episodes_nonoverlap.csv,393,50,9,member_id trigger_claim_id anchor_dt anchor_end_dt episode_id win_start win_end episode_paid_amt n_claims
+pmpm_by_lob.csv,3,3,4,lob_cd paid_amt member_months pmpm
+pmpm_by_service_category.csv,6,6,4,service_category paid_amt member_months pmpm
+pmpm_total.csv,1,1,3,paid_amt member_months pmpm
+trend_decomposition.csv,6,6,8,service_category pmpm_change utilization unit_cost interaction total_trend_pct util_trend_pct unit_cost_trend_pct

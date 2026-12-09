@@ -1,0 +1,81 @@
+SAMPLE RUN - t11_survival_time_to_event
+started 2026-12-08T16:56:41  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t11  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t11_survival_time_to_event/)  exit code: 0  time: 5.0 s
+====================================================================================================
+Cohort: 3,000 discharged members; readmissions 863, deaths 203, censored 1934
+TRUE HRs: program 0.75, frailty 1.65/SD, age 1.16/10y (1.015/yr), caregiver 0.82, high acuity 2.5 (days 0-30) then 1.2
+
+== STANDARD: Kaplan-Meier cumulative readmission (1 - S(t)) ==
+ group  day  at_risk  cum_incidence  ci_lo  ci_hi  median_days
+     0   30     1443          0.096  0.083  0.112          inf
+     0   90     1219          0.178  0.160  0.198          inf
+     0  180      958          0.276  0.254  0.299          inf
+     0  365      311          0.402  0.374  0.431          inf
+     1   30     1238          0.055  0.044  0.068          inf
+     1   90     1083          0.119  0.103  0.138          inf
+     1  180      903          0.185  0.164  0.207          inf
+     1  365      308          0.300  0.272  0.331          inf
+naive 'readmitted by day 90' share (ignores censoring): 14.6% vs KM 15.2%
+log-rank program vs usual care: chi2 34.4, p = 4.5e-09
+
+== STANDARD: Cox PH (lifelines) + Schoenfeld PH test ==
+       covariate     hr  ci_lo  ci_hi  p_value  ph_p_value
+    program_flag 0.6652 0.5794 0.7637   0.0000      0.2516
+             age 1.0148 1.0105 1.0192   0.0000      0.4985
+       frailty_z 1.6316 1.5204 1.7510   0.0000      0.0237
+  caregiver_flag 0.9201 0.8048 1.0519   0.2228      0.7790
+high_acuity_flag 1.4133 1.2328 1.6203   0.0000      0.0028
+ALTERNATIVE statsmodels PHReg: max |HR difference| vs lifelines = 4.9e-08
+
+== ALTERNATIVE: discrete-time hazard (30-day periods); acuity effect allowed to change ==
+                    covariate  odds_ratio  ci_lo  ci_hi
+                 program_flag       0.659  0.571  0.759
+                          age       1.015  1.011  1.020
+                    frailty_z       1.646  1.529  1.772
+               caregiver_flag       0.916  0.798  1.052
+high_acuity_flag_first_period       2.402  1.823  3.165
+       high_acuity_flag_later       1.178  0.996  1.393
+STANDARD non-PH fix: Cox stratified on high_acuity_flag (own baseline hazard per stratum, no HR for it):
+     covariate     hr  ci_lo  ci_hi  p_value
+  program_flag 0.6648 0.5790 0.7632   0.0000
+           age 1.0149 1.0105 1.0193   0.0000
+     frailty_z 1.6289 1.5179 1.7479   0.0000
+caregiver_flag 0.9205 0.8051 1.0524   0.2252
+
+RMST to day 180: program 160.2 vs usual care 149.9 readmission-free days (+10.4)
+
+== Immortal time: program starts 0-45 days after discharge; TRUE program HR = 1.0 (it does nothing) ==
+WRONG 'ever vs never' Cox HR 0.75   <- program members had to stay out of hospital until they started
+RIGHT time-varying exposure  HR 1.02 (95% CI 0.91 to 1.14)
+ALTERNATIVE landmark (day 45) HR 1.02 (95% CI 0.90 to 1.16); 3,617 of 4,000 members still at risk on day 45
+
+== Checks ==
+[warn] SRV-001: non-proportional hazards (p < 0.010): ['high_acuity_flag'] -> Stratify on it, model time-specific effects (discrete_time_hazard), or report RMST.
+[info] SRV-004: 6.8% of members had the competing event (treated as censored) -> Hazard ratios are cause-specific; for absolute risk use cumulative incidence (Aalen-Johansen, glossary G16).
+[error] SRV-005: 1861 exposed members start the program after time zero -> Use a time-varying exposure (cox_time_varying) or a landmark design; never 'ever vs. never'.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t11_survival_time_to_event/)  exit code: 0  time: 3.1 s
+====================================================================================================
+PASS  KM: 1 - S(2) = 0.25
+PASS  KM: 1 - S(4) = 0.625
+PASS  naive share by day 4 = 2/4 (understates 0.625)
+PASS  person-period: A (event day 2) = 1 row, event
+PASS  person-period: D (censored day 5) = 3 rows, no event
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t11_survival_time_to_event/)  exit code: 0  time: 8.2 s
+====================================================================================================
+................                                                         [100%]
+16 passed in 4.97s

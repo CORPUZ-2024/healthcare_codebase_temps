@@ -1,0 +1,7 @@
+file,rows_full,rows_kept,n_columns,columns
+cohort_conversion.csv,12,12,4,cohort n_referrals mature_flag conversion_rate
+denial_pareto.csv,7,7,4,denial_reason n share cum_share
+funnel_km_60d.csv,5,5,4,stage p_reached_by_horizon conv_from_prev n_reached_observed
+funnel_mature.csv,6,6,5,stage n conv_from_prev conv_from_referral median_days_from_prev
+km_time_to_start.csv,53,50,4,time at_risk events survival
+pa_metrics.csv,2,2,9,priority n_decided pct_approved pct_denied pct_denials_appealed pct_overturned_of_appealed median_hours mean_hours pct_within_target

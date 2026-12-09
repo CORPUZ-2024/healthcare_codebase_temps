@@ -1,0 +1,102 @@
+SAMPLE RUN - t07_vbc_contract_modeling
+started 2026-12-08T16:55:46  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t07  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t07_vbc_contract_modeling/)  exit code: 0  time: 6.2 s
+====================================================================================================
+NOTE: every contract term here is FAKE. Real MSSP rules: 42 CFR 425 + CMS methodology specifications.
+
+== FAKE_MSSP_BASIC_A: shared savings (savings rate 4.39%, quality 0.88) ==
+  1 Benchmark total                                                          $144,000,000
+  2 Actual expenditure, raw                                                  $144,185,208
+  3 Less truncation above per-person cap                                       $6,510,235
+  4 Actual expenditure, truncated                                            $137,674,972
+  5 Gross savings (+) / losses (-) = 1 - 4                                     $6,325,028
+  6 ACO shared savings (+) / shared losses owed (-)                            $2,226,410
+  7 Payer retained savings / absorbed losses = 5 - 6                           $4,098,618
+== FAKE_MSSP_ENHANCED: shared savings (savings rate 4.39%, quality 0.88) ==
+  1 Benchmark total                                                          $144,000,000
+  2 Actual expenditure, raw                                                  $144,185,208
+  3 Less truncation above per-person cap                                       $6,510,235
+  4 Actual expenditure, truncated                                            $137,674,972
+  5 Gross savings (+) / losses (-) = 1 - 4                                     $6,325,028
+  6 ACO shared savings (+) / shared losses owed (-)                            $4,174,518
+  7 Payer retained savings / absorbed losses = 5 - 6                           $2,150,509
+
+== FAKE_MEDICAID_SUBCAP: margin -9.7% before corridor ==
+  1 Capitation revenue (cap PMPM x member-months)                              $6,826,500
+  2 Provider cost of covered services                                          $7,695,963
+  3 Stop-loss recovery from plan                                                 $208,398
+  4 Margin before corridor = 1 - 2 + 3                                          -$661,065
+  5 Corridor settlement: plan pays provider (+) / provider returns (-)           $228,135
+  6 Provider final result = 4 + 5                                               -$432,930
+  7 Plan total cost = 1 + 3 + 5                                                $7,263,033
+
+== FAKE_CM_FEE_UPSIDE: savings rate 7.8%, quality gate met ==
+  1 Target (baseline x trend x member-months)                                  $6,764,457
+  2 Actual cost                                                                $6,235,945
+  3 Gross savings = 1 - 2                                                        $528,512
+  4 Fees paid                                                                    $682,200
+  5 Upside earned                                                                $196,611
+  6 Fees refunded (quality gate missed)                                                $0
+  7 Vendor revenue = 4 + 5 + 6                                                   $878,811
+  8 Payer net savings = 3 - 7                                                   -$350,299
+
+== Scenario grid (ENHANCED): ACO $ per beneficiary-year by true savings % x quality ==
+quality       0.35   0.70   0.90
+savings_pct                     
+-6%         -531.0 -342.0 -288.0
+-3%         -266.0 -171.0 -144.0
+-2%         -177.0 -114.0  -96.0
++0%            0.0    0.0    0.0
++2%            0.0  126.0  162.0
++3%            0.0  189.0  243.0
++5%            0.0  315.0  405.0
++8%            0.0  504.0  648.0
+
+== ALTERNATIVE grid: probability of each outcome at quality 0.88 (300 sims per point) ==
+ savings_pct  p_shared_savings  p_shared_losses  expected_aco_amount  deterministic_aco_amount
+       -0.06             0.000            0.983         -3531634.011                -3456000.0
+       -0.03             0.003            0.673         -1665560.984                -1728000.0
+       -0.02             0.027            0.493          -927062.217                -1152000.0
+        0.00             0.163            0.187           153528.731                       0.0
+        0.02             0.513            0.017          1734260.225                 1900800.0
+        0.03             0.657            0.013          2536502.813                 2851200.0
+        0.05             0.943            0.000          4651025.571                 4752000.0
+        0.08             1.000            0.000          7571183.464                 7603200.0
+
+== ALTERNATIVE: Monte Carlo (2,000 years of random variation + trend risk, sd 1.5%) ==
+       contract_id  true_savings_pct  p_shared_savings  p_shared_losses  expected_aco_amount      aco_p05     aco_p95
+ FAKE_MSSP_BASIC_A             0.000             0.070            0.000           139037.389        0.000 1726680.379
+ FAKE_MSSP_BASIC_A             0.035             0.604            0.000          1467831.614        0.000 3452033.010
+FAKE_MSSP_ENHANCED             0.000             0.176            0.168           202433.221 -1995320.473 3237525.711
+FAKE_MSSP_ENHANCED             0.035             0.770            0.002          3146334.877        0.000 6472561.893
+random-variation MSR (90%, CV 1.69, n 12,000): 1.98% (+ trend risk, which is why real MSRs are wider)
+
+== Checks ==
+[warn] VBC-003: participants' baseline PMPM is 2.6x the population's -> Set the target from a matched comparison group's trend (t06) or a risk-adjusted benchmark.
+all reconciliations close (ANL-015)
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t07_vbc_contract_modeling/)  exit code: 0  time: 1.8 s
+====================================================================================================
+PASS  ENHANCED 5% savings, q 0.9: ACO gets 0.75 x 0.9 x $500K = $337,500
+PASS  ENHANCED 5% loss: loss rate 1 - 0.675 = 0.325 floored to 0.40 -> owes $200,000
+PASS  BASIC one-sided: a 5% loss costs the ACO nothing
+PASS  1% savings is inside the 2% corridor
+PASS  every reconciliation closes
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t07_vbc_contract_modeling/)  exit code: 0  time: 4.6 s
+====================================================================================================
+..................................                                       [100%]
+34 passed in 3.48s

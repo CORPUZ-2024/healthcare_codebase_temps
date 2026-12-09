@@ -105,6 +105,23 @@ def test_guardrail_noninferiority_logic():
     assert checks.check_guardrails(ro)[0].check_id == "MET-003"
 
 
+def test_guardrail_probability_rule_matches_standard_at_alpha_half():
+    """ALTERNATIVE guardrail_probability_of_harm: threshold = alpha/2 reproduces the CI rule exactly;
+    a looser risk appetite can PASS the same data."""
+    rng = np.random.default_rng(0)
+    n = 800
+    df = pd.DataFrame({"arm_cd": ["treatment"] * n + ["control"] * n,
+                       "c": np.r_[rng.random(n) < 0.012, rng.random(n) < 0.010].astype(int)})
+    spec = {"group_by": "arm_cd", "control": "control", "treatment": "treatment",
+            "metrics": [{"name": "complaints", "column": "c", "type": "proportion", "role": "guardrail",
+                         "direction": "lower_is_better", "max_harm": 0.005}]}
+    std = methods.experiment_readout(df, spec)["verdict"].iloc[0]
+    strict = methods.guardrail_probability_of_harm(df, spec, threshold=0.025).iloc[0]
+    assert std.startswith("FAIL") and strict["verdict"].startswith("FAIL")
+    assert 0.025 < strict["prob_harm_exceeds_margin"] < 0.5
+    assert methods.guardrail_probability_of_harm(df, spec, threshold=0.5)["verdict"].iloc[0] == "PASS"
+
+
 def test_cuped_reduces_variance_and_stays_unbiased(built, cfg):
     cu = methods.cuped_effect(built["fct"], "post_pmpm", "pre_pmpm")
     assert cu["variance_reduction"] > 0.4

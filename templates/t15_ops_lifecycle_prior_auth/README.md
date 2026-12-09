@@ -30,7 +30,7 @@ python -m pytest           # 11 tests (incl. doctest)
 
 | Step | Standard (default) | Alternative | Switch when… |
 |---|---|---|---|
-| Stage conversion | `funnel(min_age_days=60)`: only referrals old enough to have progressed | — | always state the age cut-off; the all-referrals view understates conversion. |
+| Stage conversion | `funnel(min_age_days=60)`: only referrals old enough to have progressed | `funnel_km`: KM P(reached each stage within 60 days), every referral, open ones censored at the cut | operations are changing and you can't wait 60 days for referrals to age. Matches the truth within 0.2 points here, using 5,000 referrals instead of 4,189; assumes recent referrals progress like older ones. Always state the time frame. |
 | Time to start of care | `time_to_start`: Kaplan–Meier, open referrals censored at the data cut | `cohort_conversion`: monthly cohorts, share started within 30 days; immature cohorts left blank | most cohorts are mature and the audience wants a table. When operations change fast, most recent cohorts are immature, so use KM. |
 | Denials | `pa_metrics` by priority (CMS-0057-F style) | `denial_pareto`: reasons ranked with cumulative share | deciding what to fix. Here the top 2 reasons are 59% of denials (missing documentation 39%). |
 
@@ -73,6 +73,14 @@ who has started so far (34%). They're on the same track as everyone else; they j
 is the biggest controllable delay. About one in six PA decisions comes after the regulatory deadline, and half of the
 denials we appeal are overturned. Missing clinical documentation causes 39% of denials, so fixing the intake checklist
 is the fastest win."
+
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t15`, or by hand from this
+folder with the commands in `sample_run/README.md`.
 
 ## Files
 

@@ -56,6 +56,11 @@ def demo(cfg: Config) -> None:
     s = methods.rate_summary(small, "wilson", cfg.z, cfg.min_denominator)
     sj = methods.rate_summary(small, "jeffreys", cfg.z, cfg.min_denominator)
     print(f"rate {s['rate']:.0%}  Wilson {s['ci_lo']:.0%}-{s['ci_hi']:.0%}  Jeffreys {sj['ci_lo']:.0%}-{sj['ci_hi']:.0%}  {s['note']}")
+    # ALTERNATIVE: pool periods until reportable (here the next 25 members stand in for the prior year).
+    prior = bcs[bcs["denominator_flag"] == 1].iloc[25:50]
+    p = methods.rate_summary_pooled({f"MY{my}": small, f"MY{my - 1}": prior}, "jeffreys", cfg.z, cfg.min_denominator)
+    print(f"pooled {'+'.join(p['pooled_labels'])}: rate {p['rate']:.0%} (n={p['denominator_cnt']}) "
+          f"Jeffreys {p['ci_lo']:.0%}-{p['ci_hi']:.0%}  {p['note']}")
 
     bench = data.load_core_set_rates(data.generate_fake_core_set(cfg.core_set_year, cfg.seed))
     print("\n== Benchmark position vs. (FAKE) Core Set state rates ==")

@@ -71,6 +71,14 @@ of hospital discharges were followed by another admission within 30 days. The ED
 than a textbook interval because a small group of members accounts for many visits — 39 members
 had four or more ED visits in a year, and they are the obvious outreach list."
 
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t01`, or by hand from this
+folder with the commands in `sample_run/README.md`.
+
 ## Files
 
 ```

@@ -72,6 +72,11 @@ def demo(cfg: Config) -> None:
     bal = rnd.groupby(["site_cd", "risk_tier", "arm"]).size().unstack()
     print("\n== Stratified permuted-block randomization (block sizes 2/4) ==")
     print(bal.to_string())
+    # ALTERNATIVE: simple randomization on the same list - how far apart can the arms drift per stratum?
+    simple = methods.simple_randomize(units, strata=["site_cd", "risk_tier"], seed=cfg.seed)
+    sd = simple.groupby(["stratum_id", "arm"]).size().unstack(fill_value=0)
+    print(f"ALTERNATIVE simple randomization: max within-stratum imbalance {int((sd.max(axis=1) - sd.min(axis=1)).max())} "
+          f"(blocks guarantee <= 2); {len(checks.check_randomization_balance(simple))} balance finding(s)")
 
     attr = 0.10
     values = dict(

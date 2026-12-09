@@ -93,3 +93,36 @@ def test_funnel_plot_writes_png(profile, tmp_path):
     pytest.importorskip("matplotlib")
     methods.funnel_plot(profile["oe"], tmp_path / "f.png")
     assert (tmp_path / "f.png").stat().st_size > 5_000
+
+
+def test_stratified_expected_matches_model_ranking(sim, profile):
+    """ALTERNATIVE expected_by_strata: totals reconcile exactly; ranking agrees with the risk model."""
+    pts = sim["patients"]
+    p, info = methods.expected_by_strata(pts)
+    assert p.sum() == pytest.approx(pts["readmit_flag"].sum()) and info["overall_oe"] == pytest.approx(1.0)
+    assert info["n_cells"] > 10 and info["min_cell_n"] >= 1
+    oe = methods.oe_table(pts, p).set_index("provider_id")["oe"]
+    from scipy import stats
+    assert stats.spearmanr(oe, profile["oe"].set_index("provider_id")["oe"].reindex(oe.index)).statistic > 0.9
+
+
+def test_overdispersed_funnel_flags_fewer_and_reports_phi(profile, cfg):
+    """ALTERNATIVE funnel_flags_overdispersed: phi > 1 on data with real provider variation, and the
+    widened limits flag a subset-sized number of providers (never more than the Poisson limits)."""
+    oe = profile["oe"]
+    od = methods.funnel_flags_overdispersed(oe, cfg.funnel_levels)
+    assert od.attrs["phi"] > 1 and od.attrs["tau2"] > 0
+    for lv in cfg.funnel_levels:
+        assert (od[f"flag_od_{lv}"] != 0).sum() <= (oe[f"flag_{lv}"] != 0).sum()
+    # no overdispersion -> tau2 = 0 and the limits equal the plain normal-approximation limits
+    calm = oe.assign(oe=1.0 + (oe["oe"] - 1) * 0.05)
+    assert methods.funnel_flags_overdispersed(calm).attrs["tau2"] == 0.0
+
+
+def test_crude_rates_clopper_pearson():
+    """STANDARD for unadjusted rates: Clopper-Pearson matches statsmodels' 'beta' method."""
+    sm = pytest.importorskip("statsmodels.stats.proportion")
+    pts = pd.DataFrame({"provider_id": ["A"] * 20 + ["B"] * 5, "readmit_flag": [1] * 3 + [0] * 17 + [0] * 5})
+    cr = methods.crude_rates(pts).set_index("provider_id")
+    assert (cr.loc["A", "ci_lo"], cr.loc["A", "ci_hi"]) == pytest.approx(sm.proportion_confint(3, 20, method="beta"))
+    assert cr.loc["B", "ci_lo"] == 0.0 and cr.loc["B", "ci_hi"] == pytest.approx(sm.proportion_confint(0, 5, method="beta")[1])

@@ -1,0 +1,1 @@
+SELECT arm_cd, COUNT(*) AS n_units, AVG(CAST(engaged_flag AS DOUBLE)) AS engagement_rate, AVG(CAST(post_pmpm AS DOUBLE)) AS post_pmpm, AVG(CAST(complaint_flag AS DOUBLE)) AS complaint_rate, AVG(CAST(opt_out_flag AS DOUBLE)) AS opt_out_rate FROM fct_experiment_member GROUP BY arm_cd ORDER BY arm_cd

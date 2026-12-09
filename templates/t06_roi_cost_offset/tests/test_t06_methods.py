@@ -132,3 +132,21 @@ def test_tornado_sorted_and_base_consistent():
     assert t.attrs["base"] == methods.roi(**base)["net_savings"]
     fee = t.set_index("input").loc["program_fee_pmpm"]
     assert fee["metric_at_low"] > fee["metric_at_high"]              # higher fee -> lower net savings
+
+
+def test_exact_matching_pairs_share_a_cell_and_discards_more(mp, matched, cfg):
+    """ALTERNATIVE match_exact: perfect balance on the cell variables; fewer pairs than the PS match."""
+    ex = methods.match_exact(mp, cfg.exact_on, seed=cfg.seed)
+    per_pair = ex.groupby("pair_id").agg(n=("member_id", "size"), t=("treated_flag", "sum"),
+                                         cells=("cell_id", "nunique"))
+    assert (per_pair["n"] == 2).all() and (per_pair["t"] == 1).all() and (per_pair["cells"] == 1).all()
+    assert ex["member_id"].is_unique                                       # without replacement
+    for col in cfg.exact_on:                                               # exact columns identical within pair
+        assert (ex.groupby("pair_id")[col].nunique() == 1).all()
+    assert ex["pair_id"].nunique() <= matched["pair_id"].nunique() * 1.5   # same order of magnitude
+    # finer coarsening -> more empty cells -> more participants dropped (the curse of dimensionality)
+    fine = methods.match_exact(mp, cfg.exact_on, coarsen={"age": 20, "chronic_cnt": [-1, 0, 1, 2, 3, 4, 99],
+                                                          "log_pre_pmpm": 20, "log_risk": 10}, seed=cfg.seed)
+    assert fine["pair_id"].nunique() < ex["pair_id"].nunique()
+    d = methods.did_pmpm(ex)                                               # works with the standard DiD
+    assert d["n_pairs"] == ex["pair_id"].nunique() and np.isfinite(d["did_pmpm"])

@@ -1,0 +1,60 @@
+SAMPLE RUN - t12_patient_reported_outcomes
+started 2026-12-08T16:56:58  |  python 3.11.9  |  Windows 10
+Regenerate: python orchestrator/make_sample_runs.py --only t12  (or the commands in sample_run/README.md from inside this folder)
+
+====================================================================================================
+1. DEMO  (writes outputs/ -> copied to sample_run/final_tables/)
+$ python run.py
+(cwd = t12_patient_reported_outcomes/)  exit code: 0  time: 4.7 s
+====================================================================================================
+Trial: 600 caregivers, 1:1, visits (0, 3, 6) months. Primary: FAKE caregiver burden scale (12 items) (0-48). Secondary: Patient Health Questionnaire-9.
+TRUE program effect on burden change at month 6 (complete data): -4.11 points
+
+== Scoring ==
+questionnaires returned 1,636; prorated (1 item missing) 411; unscorable (>1 missing) 67
+Cronbach's alpha (baseline, reverse items flipped) 0.86; without flipping 0.43  <- why reverse scoring matters
+score
+little or none         12
+mild to moderate      159
+moderate to severe    321
+severe                 80
+completion by visit x arm: {(0, 0): 1.0, (0, 1): 1.0, (3, 0): 0.89, (3, 1): 0.93, (6, 0): 0.76, (6, 1): 0.87}
+
+== Program effect on burden change at month 6 (negative = less burden) ==
+STANDARD mixed model (MMRM-style, all visits)  -4.46 (95% CI -5.51 to -3.40), n = 516
+ALTERNATIVE ANCOVA on change (completers)       -4.30 (95% CI -5.51 to -3.09), n = 451
+ALTERNATIVE GEE (exchangeable)                  -4.46 (95% CI -5.64 to -3.27)
+
+Program arm 'mean improvement' at month 6: completers -5.90 (n=236), mixed model -5.68 (n=286), TRUE -5.54
+
+== Responders (improved >= MCID 4 points) ==
+ arm_flag   n  responders  responder_rate
+        0 215        84.0           0.391
+        1 236       145.0           0.614
+difference +22.4% observed-only; +20.1% counting dropouts as non-responders
+
+Secondary PHQ-9 effect at month 6: -1.35 (95% CI -2.01 to -0.69); MCID 5 points
+
+== Checks ==
+[warn] PRO-002: completion at month 6 differs by 7% between arms ({0: 0.76, 1: 0.83}) -> Use a likelihood-based mixed model (MAR) and a tipping-point sensitivity analysis; report dropout reasons.
+
+Outputs written to <template>\outputs
+
+====================================================================================================
+2. SELFTEST  (plain asserts, no pytest)
+$ python run.py --selftest
+(cwd = t12_patient_reported_outcomes/)  exit code: 0  time: 2.5 s
+====================================================================================================
+PASS  PHQ-9 all 2s = 18
+PASS  PHQ-9 one item missing -> prorated 18
+PASS  PHQ-9 two items missing -> unscorable
+PASS  burden all 0 answered: 3 reverse items count 4 each = 12
+PASS  PHQ-9 18 = 'moderately severe'
+
+====================================================================================================
+3. PYTEST  (per-test rows in sample_run/test_results.csv)
+$ python -m pytest -q -p no:cacheprovider --junitxml=<template>\sample_run\_junit.xml
+(cwd = t12_patient_reported_outcomes/)  exit code: 0  time: 9.5 s
+====================================================================================================
+...............                                                          [100%]
+15 passed in 6.45s

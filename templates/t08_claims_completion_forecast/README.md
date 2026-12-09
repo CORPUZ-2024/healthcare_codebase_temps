@@ -84,6 +84,14 @@ at about $587. The outstanding amount across all months is about $15M, and in ba
 was within 3% for the newest month. Next year's PMPM is forecast to run $490–630 by month, with the
 usual January peak. The range widens the further out we go."
 
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t08`, or by hand from this
+folder with the commands in `sample_run/README.md`.
+
 ## Files
 
 ```

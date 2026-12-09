@@ -1,0 +1,6 @@
+file,rows_full,rows_kept,n_columns,columns
+balance_table.csv,7,7,5,covariate mean_treated mean_control smd_before smd_after
+effect_estimates.csv,6,6,17,method did_pmpm se ci_lo ci_hi p_value treated_pre treated_post control_pre control_post n_pairs se_boot n_boot prob_savings prob_breakeven part1_odds_ratio part2_cost_ratio
+matched_members.csv,2106,50,24,member_id pre_paid_amt pre_mm post_paid_amt post_mm pre_last3_paid_amt pre_last3_mm pre_last3_pmpm pre_last3_admit_flag pre_pmpm post_pmpm age sex_cd lob_cd chronic_cnt risk_score treated_flag index_month_idx female_flag log_risk log_pre_pmpm log_pre_last3_pmpm ps_logit pair_id
+roi.csv,3,3,7,scenario gross_savings program_cost net_savings roi savings_to_cost breakeven_savings_pmpm
+tornado.csv,5,5,6,input low_value high_value metric_at_low metric_at_high swing

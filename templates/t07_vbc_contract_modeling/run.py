@@ -62,6 +62,12 @@ def demo(cfg: Config) -> None:
     piv = grid.pivot(index="savings_pct", columns="quality", values="aco_pmpy").round(0)
     print(f"\n== Scenario grid (ENHANCED): ACO $ per beneficiary-year by true savings % x quality ==")
     print(piv.rename(index=lambda s: f"{s:+.0%}").to_string())
+    # ALTERNATIVE: Monte Carlo at each grid point (quality fixed at the expected score).
+    grid_mc = methods.scenario_grid_mc(enh, cfg.benchmark_pmpy, cfg.n_beneficiaries, cfg.grid_savings_pct,
+                                       [cfg.quality_score], n_sims=300, trend_sd=cfg.trend_sd, seed=cfg.seed)
+    print(f"\n== ALTERNATIVE grid: probability of each outcome at quality {cfg.quality_score:.2f} (300 sims per point) ==")
+    print(grid_mc[["savings_pct", "p_shared_savings", "p_shared_losses", "expected_aco_amount",
+                   "deterministic_aco_amount"]].round(3).to_string(index=False))
 
     print(f"\n== ALTERNATIVE: Monte Carlo ({cfg.n_sims:,} years of random variation + trend risk, sd {cfg.trend_sd:.1%}) ==")
     mc_rows = []
@@ -88,6 +94,7 @@ def demo(cfg: Config) -> None:
 
     pd.concat([r["waterfall"].assign(contract_id=r["contract_id"]) for r in results]).to_csv(OUT / "settlement_waterfalls.csv", index=False)
     grid.to_csv(OUT / "scenario_grid_enhanced.csv", index=False)
+    grid_mc.to_csv(OUT / "scenario_grid_mc_enhanced.csv", index=False)
     mc.to_csv(OUT / "monte_carlo_summary.csv", index=False)
     print(f"\nOutputs written to {OUT}")
 

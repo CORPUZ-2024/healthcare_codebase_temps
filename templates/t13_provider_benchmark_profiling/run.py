@@ -50,6 +50,15 @@ def demo(cfg: Config) -> None:
 
     fl = oe[[f"flag_{lv}" for lv in cfg.funnel_levels]]
     print(f"\nfunnel: {int((fl.iloc[:, 0] != 0).sum())} outside 95% limits, {int((fl.iloc[:, 1] != 0).sum())} outside 99.8%")
+    od = methods.funnel_flags_overdispersed(oe, cfg.funnel_levels)
+    print(f"ALTERNATIVE overdispersed funnel (phi {od.attrs['phi']:.2f}, tau^2 {od.attrs['tau2']:.4f}): "
+          f"{int((od[f'flag_od_{cfg.funnel_levels[0]}'] != 0).sum())} outside 95%, "
+          f"{int((od[f'flag_od_{cfg.funnel_levels[1]}'] != 0).sum())} outside 99.8%")
+    exp_s, sinfo = methods.expected_by_strata(pts)
+    oe_s = methods.oe_table(pts, exp_s).set_index("provider_id")["oe"]
+    print(f"ALTERNATIVE expected by strata ({sinfo['n_cells']} cells, smallest {sinfo['min_cell_n']}): "
+          f"accuracy {methods.estimation_error(oe_s.reindex(truth.index).clip(lower=0.01), truth['true_ratio'])}")
+    cr = methods.crude_rates(pts)
     try:
         methods.funnel_plot(oe, OUT / "funnel_plot.png", cfg.funnel_levels)
         print(f"funnel plot -> {OUT / 'funnel_plot.png'}")
@@ -72,6 +81,8 @@ def demo(cfg: Config) -> None:
 
     show.to_csv(OUT / "provider_profile.csv")
     pd.DataFrame(rows).to_csv(OUT / "estimator_accuracy.csv", index=False)
+    od.to_csv(OUT / "funnel_overdispersed.csv", index=False)
+    cr.to_csv(OUT / "crude_rates_clopper_pearson.csv", index=False)
     print(f"\nOutputs written to {OUT}")
 
 

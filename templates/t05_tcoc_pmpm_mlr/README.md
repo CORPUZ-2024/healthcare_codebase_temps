@@ -77,6 +77,14 @@ capping the top 1% of members, PMPM is $Y — both numbers are shown so one cata
 decide the result. If our program saves $25 PMPM and costs $15 PMPM, the plan nets $10 PMPM; the
 MLR effect depends on whether the plan books our fee as medical expense or administrative cost."
 
+## Sample run
+
+[`sample_run/`](sample_run/README.md) is a committed snapshot of this template run on its own: `RUN_LOG.txt`
+(demo, selftest and pytest console), `test_results.csv` (one row per test), `test_summary.md`, and
+`final_tables/` (every table the demo writes to `outputs/`, first 50 rows; full sizes in `MANIFEST.csv`).
+Regenerate from the repo root with `python orchestrator/make_sample_runs.py --only t05`, or by hand from this
+folder with the commands in `sample_run/README.md`.
+
 ## Files
 
 ```
